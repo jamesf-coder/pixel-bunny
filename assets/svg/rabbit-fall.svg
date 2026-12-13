@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" data-cell="24" data-fps="1">
+  <g stroke="#241b2f" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="4.8" cy="14.2" r="2.6" fill="#f7f0e8"/>
+    <ellipse cx="12.0" cy="5.0" rx="1.9" ry="4.3" fill="#f7f0e8" transform="rotate(-12 12.0 5.0)"/>
+    <ellipse cx="12.1" cy="5.3" rx="0.9" ry="2.6" fill="#ffb6c9" transform="rotate(-12 12.1 5.3)" stroke="none"/>
+    <ellipse cx="16.4" cy="4.6" rx="1.9" ry="4.2" fill="#ffffff" transform="rotate(4 16.4 4.6)"/>
+    <ellipse cx="16.5" cy="4.9" rx="0.9" ry="2.5" fill="#ffb6c9" transform="rotate(4 16.5 4.9)" stroke="none"/>
+    <ellipse cx="10.0" cy="14.8" rx="5.5" ry="4.7" fill="#f7f0e8"/>
+    <circle cx="15.3" cy="9.9" r="5.05" fill="#ffffff"/>
+    <ellipse cx="14.5" cy="12.3" rx="1.7" ry="1.05" fill="#ffb6c9" stroke="none"/>
+    <!-- wide eye: startled -->
+    <circle cx="17.2" cy="9.4" r="1.9" fill="#ffffff"/>
+    <circle cx="17.4" cy="9.6" r="1.15" fill="#241b2f" stroke="none"/>
+    <circle cx="17.9" cy="9.0" r="0.5" fill="#ffffff" stroke="none"/>
+    <ellipse cx="19.9" cy="11.4" rx="1.0" ry="0.75" fill="#e8799b" stroke="none"/>
+    <!-- splayed legs -->
+    <ellipse cx="13.6" cy="19.4" rx="2.9" ry="1.8" fill="#ffffff" transform="rotate(-16 13.6 19.4)"/>
+    <ellipse cx="6.6" cy="19.8" rx="2.6" ry="1.7" fill="#f7f0e8" transform="rotate(14 6.6 19.8)"/>
+    <ellipse cx="13.2" cy="16.2" rx="1.6" ry="1.35" fill="#f7f0e8"/>
+  </g>
+</svg>

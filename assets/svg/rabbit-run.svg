@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="24" viewBox="0 0 144 24" data-cell="24" data-fps="12">
+  <defs>
+    <g id="body" stroke="#241b2f" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="4.4" cy="14.6" r="2.6" fill="#f7f0e8"/>
+      <ellipse cx="12.0" cy="4.9" rx="1.9" ry="4.3" fill="#f7f0e8" transform="rotate(-20 12.0 4.9)"/>
+      <ellipse cx="12.1" cy="5.2" rx="0.9" ry="2.6" fill="#ffb6c9" transform="rotate(-20 12.1 5.2)" stroke="none"/>
+      <ellipse cx="16.5" cy="4.4" rx="1.9" ry="4.1" fill="#ffffff" transform="rotate(6 16.5 4.4)"/>
+      <ellipse cx="16.6" cy="4.7" rx="0.9" ry="2.5" fill="#ffb6c9" transform="rotate(6 16.6 4.7)" stroke="none"/>
+      <ellipse cx="9.8" cy="15.2" rx="5.6" ry="4.9" fill="#f7f0e8"/>
+      <circle cx="15.2" cy="10.2" r="5.1" fill="#ffffff"/>
+      <ellipse cx="14.4" cy="12.6" rx="1.7" ry="1.05" fill="#ffb6c9" stroke="none"/>
+      <circle cx="17.3" cy="9.5" r="1.55" fill="#241b2f" stroke="none"/>
+      <circle cx="17.8" cy="8.85" r="0.55" fill="#ffffff" stroke="none"/>
+      <ellipse cx="19.8" cy="11.2" rx="1.05" ry="0.8" fill="#e8799b" stroke="none"/>
+      <ellipse cx="13.4" cy="16.6" rx="1.6" ry="1.35" fill="#f7f0e8"/>
+    </g>
+    <g id="legs-a">
+      <ellipse cx="12.8" cy="20.7" rx="2.8" ry="1.9" fill="#ffffff"/>
+      <ellipse cx="6.3" cy="21.0" rx="2.4" ry="1.7" fill="#f7f0e8"/>
+    </g>
+    <g id="legs-b">
+      <ellipse cx="11.3" cy="21.1" rx="2.6" ry="1.8" fill="#ffffff"/>
+      <ellipse cx="8.1" cy="21.2" rx="2.3" ry="1.7" fill="#f7f0e8"/>
+    </g>
+    <g id="legs-c">
+      <ellipse cx="13.5" cy="20.0" rx="2.5" ry="1.7" fill="#ffffff"/>
+      <ellipse cx="9.3" cy="20.9" rx="2.5" ry="1.8" fill="#f7f0e8"/>
+    </g>
+    <g id="legs-d">
+      <ellipse cx="14.2" cy="20.3" rx="2.5" ry="1.7" fill="#ffffff"/>
+      <ellipse cx="5.6" cy="20.0" rx="2.2" ry="1.6" fill="#f7f0e8"/>
+    </g>
+  </defs>
+  <g transform="translate(0,-0.2)"><use href="#body"/><use href="#legs-a"/></g>
+  <g transform="translate(24,0.6)"><use href="#body"/><use href="#legs-b"/></g>
+  <g transform="translate(48,-1.0)"><use href="#body"/><use href="#legs-c"/></g>
+  <g transform="translate(72,-0.2)"><use href="#body"/><use href="#legs-d"/></g>
+  <g transform="translate(96,0.6)"><use href="#body"/><use href="#legs-b"/></g>
+  <g transform="translate(120,-1.0)"><use href="#body"/><use href="#legs-c"/></g>
+</svg>

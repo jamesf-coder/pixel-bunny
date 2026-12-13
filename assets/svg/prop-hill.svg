@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="48" viewBox="0 0 72 48" data-cell="72" data-fps="1">
+  <path d="M0 48 q6 -30 20 -34 q10 -3 16 6 q4 -14 16 -12 q14 2 20 40z" fill="#63c76a"/>
+  <path d="M0 48 q8 -22 22 -26 q9 -2 14 5 q4 -11 13 -10 q12 2 17 31z" fill="#b6ecab" opacity="0.45"/>
+  <g fill="#2f8f5b" opacity="0.5">
+    <ellipse cx="16" cy="45" rx="9" ry="3"/>
+    <ellipse cx="52" cy="45" rx="10" ry="3"/>
+  </g>
+</svg>

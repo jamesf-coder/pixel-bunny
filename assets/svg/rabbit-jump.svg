@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" data-cell="24" data-fps="1">
+  <defs>
+    <g stroke="#241b2f" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="4.6" cy="13.6" r="2.6" fill="#f7f0e8"/>
+      <!-- ears swept up -->
+      <ellipse cx="11.6" cy="4.6" rx="1.9" ry="4.4" fill="#f7f0e8" transform="rotate(-26 11.6 4.6)"/>
+      <ellipse cx="11.7" cy="4.9" rx="0.9" ry="2.7" fill="#ffb6c9" transform="rotate(-26 11.7 4.9)" stroke="none"/>
+      <ellipse cx="16.2" cy="4.0" rx="1.9" ry="4.3" fill="#ffffff" transform="rotate(-2 16.2 4.0)"/>
+      <ellipse cx="16.3" cy="4.3" rx="0.9" ry="2.6" fill="#ffb6c9" transform="rotate(-2 16.3 4.3)" stroke="none"/>
+      <!-- body, tucked -->
+      <ellipse cx="10.4" cy="14.4" rx="5.3" ry="4.6" fill="#f7f0e8"/>
+      <circle cx="15.6" cy="9.4" r="5.0" fill="#ffffff"/>
+      <ellipse cx="14.8" cy="11.8" rx="1.7" ry="1.05" fill="#ffb6c9" stroke="none"/>
+      <!-- happy squint -->
+      <path d="M15.9 9.4 q1.0 -1.2 2.1 0" fill="none" stroke-width="0.95"/>
+      <ellipse cx="20.1" cy="10.4" rx="1.05" ry="0.8" fill="#e8799b" stroke="none"/>
+      <!-- dangling feet -->
+      <ellipse cx="10.6" cy="19.4" rx="2.6" ry="1.8" fill="#ffffff"/>
+      <ellipse cx="15.4" cy="19.8" rx="2.2" ry="1.6" fill="#f7f0e8"/>
+      <!-- raised paw -->
+      <ellipse cx="7.2" cy="11.4" rx="1.6" ry="1.5" fill="#f7f0e8"/>
+    </g>
+  </defs>
+  <g stroke="#241b2f" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="4.6" cy="13.6" r="2.6" fill="#f7f0e8"/>
+    <ellipse cx="11.6" cy="4.6" rx="1.9" ry="4.4" fill="#f7f0e8" transform="rotate(-26 11.6 4.6)"/>
+    <ellipse cx="11.7" cy="4.9" rx="0.9" ry="2.7" fill="#ffb6c9" transform="rotate(-26 11.7 4.9)" stroke="none"/>
+    <ellipse cx="16.2" cy="4.0" rx="1.9" ry="4.3" fill="#ffffff" transform="rotate(-2 16.2 4.0)"/>
+    <ellipse cx="16.3" cy="4.3" rx="0.9" ry="2.6" fill="#ffb6c9" transform="rotate(-2 16.3 4.3)" stroke="none"/>
+    <ellipse cx="10.4" cy="14.4" rx="5.3" ry="4.6" fill="#f7f0e8"/>
+    <circle cx="15.6" cy="9.4" r="5.0" fill="#ffffff"/>
+    <ellipse cx="14.8" cy="11.8" rx="1.7" ry="1.05" fill="#ffb6c9" stroke="none"/>
+    <path d="M15.9 9.4 q1.0 -1.2 2.1 0" fill="none" stroke-width="0.95"/>
+    <ellipse cx="20.1" cy="10.4" rx="1.05" ry="0.8" fill="#e8799b" stroke="none"/>
+    <ellipse cx="10.6" cy="19.4" rx="2.6" ry="1.8" fill="#ffffff"/>
+    <ellipse cx="15.4" cy="19.8" rx="2.2" ry="1.6" fill="#f7f0e8"/>
+    <ellipse cx="7.2" cy="11.4" rx="1.6" ry="1.5" fill="#f7f0e8"/>
+  </g>
+</svg>

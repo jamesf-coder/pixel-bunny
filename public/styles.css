@@ -1,0 +1,100 @@
+:root {
+  --ink: #241b2f;
+  --cream: #f7f0e8;
+  --pink: #ffb6c9;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: radial-gradient(circle at 50% 0%, #3b2d4a 0%, #1a1423 70%);
+  color: var(--cream);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+
+#stage {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+}
+
+#screen {
+  position: relative;
+  width: min(96vw, calc((100vh - 80px) * 16 / 9), 1280px);
+  aspect-ratio: 16 / 9;
+  background: #241b2f;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 3px #3b2d4a,
+    0 0 0 6px #241b2f,
+    0 18px 40px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+canvas#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+#hint {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #b9aecb;
+  text-align: center;
+}
+
+#touch {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: none;
+  justify-content: space-between;
+  padding: 10px 14px 14px;
+  pointer-events: none;
+}
+
+#touch .pad { display: flex; gap: 10px; pointer-events: auto; }
+
+.tbtn {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  border: 2px solid rgba(247, 240, 232, 0.35);
+  background: rgba(36, 27, 47, 0.55);
+  color: var(--cream);
+  font-size: 20px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(2px);
+  touch-action: none;
+}
+
+.tbtn.active { background: rgba(255, 182, 201, 0.35); border-color: var(--pink); }
+.tbtn.jump { width: 72px; height: 72px; border-radius: 50%; }
+.tbtn.super {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border-color: rgba(255, 209, 102, 0.55);
+  color: var(--yellow, #ffd166);
+  align-self: flex-end;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  #touch { display: flex; }
+  #hint { display: none; }
+}

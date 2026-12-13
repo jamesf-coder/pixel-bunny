@@ -1,0 +1,42 @@
+# --- dependencies -----------------------------------------------------------
+node_modules/
+.pnp.*
+.yarn/*
+
+# --- build output -----------------------------------------------------------
+# npm run build regenerates all of this from assets/svg + src:
+#   public/assets/sprites/  the 1x PNGs and manifest.json (sharp pipeline)
+#   public/src/             a byte-for-byte copy of src/
+#   build/                  debug sheets and screenshots (contact.png, zoom.png…)
+public/assets/sprites/
+public/src/
+build/
+
+# --- logs and caches --------------------------------------------------------
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.firebase/
+.npm/
+.cache/
+coverage/
+*.tsbuildinfo
+.tmp/
+tmp/
+
+# --- local env / secrets ----------------------------------------------------
+.env
+.env.*
+!.env.example
+*.local
+
+# --- editors and OS ---------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

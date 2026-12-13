@@ -1,0 +1,128 @@
+#!/usr/bin/env node
+// Hand-plotted Charlotte on an exact 24x32 grid. Fills first, one ink outline
+// around the union silhouette, then features — outlining every sub-shape turns a
+// small character into a dark blob (see tools/mk-hedgehog.mjs for the same trick).
+//
+//   node tools/mk-charlotte.mjs [--write]
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const W = 24, H = 32, FRAMES = 2;
+const C = { ink: '#241b2f', hair: '#a9784f', hairDk: '#8a5a44', high: '#e6c890', skin: '#f7f0e8', pink: '#ffb6c9', shoe: '#8a5a44', white: '#ffffff', ink2: '#3b2d4a' };
+
+const blank = () => Array.from({ length: H }, () => new Array(W).fill(null));
+
+function ell(g, cx, cy, rx, ry, col) {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
+    if (dx * dx + dy * dy <= 1) g[y][x] = col;
+  }
+}
+function poly(g, pts, col) {
+  let minY = Infinity, maxY = -Infinity;
+  for (const [, y] of pts) { if (y < minY) minY = y; if (y > maxY) maxY = y; }
+  for (let y = Math.max(0, Math.floor(minY)); y <= Math.min(H - 1, Math.ceil(maxY)); y++) {
+    const sy = y + 0.5;
+    const xs = [];
+    for (let i = 0; i < pts.length; i++) {
+      const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length];
+      if ((y1 <= sy && y2 > sy) || (y2 <= sy && y1 > sy)) xs.push(x1 + ((sy - y1) / (y2 - y1)) * (x2 - x1));
+    }
+    xs.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < xs.length; k += 2) {
+      for (let x = Math.max(0, Math.ceil(xs[k] - 0.5)); x <= Math.min(W - 1, Math.floor(xs[k + 1] - 0.5)); x++) g[y][x] = col;
+    }
+  }
+}
+function rect(g, x, y, w, h, col) {
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+  for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (i >= 0 && i < W && j >= 0 && j < H) g[j][i] = col;
+}
+// 1px ink ring around the whole filled silhouette
+function outline(g, col) {
+  const src = g.map((r) => r.slice());
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (src[y][x]) continue;
+    const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+      const yy = y + dy, xx = x + dx;
+      return yy >= 0 && yy < H && xx >= 0 && xx < W && src[yy][xx];
+    });
+    if (n) g[y][x] = col;
+  }
+}
+
+function frame(bob) {
+  const g = blank();
+  const by = bob;
+  // legs and shoes
+  rect(g, 9.4, 26.4 + by, 2.4, 4.0, C.skin);
+  rect(g, 12.2, 26.4 + by, 2.4, 4.0, C.skin);
+  rect(g, 8.4, 30.0 + by, 3.4, 2.0, C.shoe);
+  rect(g, 12.2, 30.0 + by, 3.4, 2.0, C.shoe);
+  // dress: shoulders to a flared hem
+  poly(g, [[8.0, 16.6 + by], [16.0, 16.6 + by], [19.0, 27.0 + by], [5.0, 27.0 + by]], C.pink);
+  // arms hanging at the dress edge
+  rect(g, 4.9, 17.4 + by, 2.2, 7.2, C.skin);
+  rect(g, 16.9, 17.4 + by, 2.2, 7.2, C.skin);
+  // head
+  ell(g, 12, 11.2 + by, 5.5, 5.5, C.skin);
+  // hair: cap over the crown + locks down both sides
+  ell(g, 12, 9.4 + by, 6.1, 5.6, C.hair);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = (x + 0.5 - 12) / 5.2, dy = (y + 0.5 - (11.2 + by)) / 5.2;
+    if (y + 0.5 > 10.0 + by && dx * dx + dy * dy <= 1) g[y][x] = g[y][x] === C.hair ? C.skin : g[y][x];
+  }
+  // side locks framing the face
+  rect(g, 5.6, 9.4 + by, 2.0, 6.4, C.hair);
+  rect(g, 16.4, 9.4 + by, 2.0, 6.4, C.hair);
+  // collar over the dress
+  poly(g, [[9.2, 16.6 + by], [12, 18.8 + by], [14.8, 16.6 + by]], C.skin);
+  // eyes, cheeks, smile
+  rect(g, 8, 12 + Math.round(by), 2, 2, C.ink);
+  rect(g, 14, 12 + Math.round(by), 2, 2, C.ink);
+  rect(g, 7, 14 + Math.round(by), 2, 1, C.pink);
+  rect(g, 15, 14 + Math.round(by), 2, 1, C.pink);
+  rect(g, 11, 15 + Math.round(by), 2, 1, C.hairDk);
+  outline(g, C.ink);
+  // re-stamp facial detail the outline cannot reach
+  rect(g, 8, 12 + Math.round(by), 2, 2, C.ink);
+  rect(g, 14, 12 + Math.round(by), 2, 2, C.ink);
+  return g;
+}
+
+// second frame is the same body shifted one row: identical silhouette, gentle bob
+function shiftDown(g, n) {
+  const out = blank();
+  for (let y = 0; y < H; y++) {
+    const ty = y + n;
+    if (ty < 0 || ty >= H) continue;
+    for (let x = 0; x < W; x++) out[ty][x] = g[y][x];
+  }
+  return out;
+}
+
+const base = frame(0);
+const frames = [base, shiftDown(base, -1)];
+
+const LETTER = new Map(Object.entries(C).map(([k, v]) => [v, k[0].toUpperCase()]));
+for (const g of frames) {
+  for (const row of g) console.log(row.map((c) => (c ? LETTER.get(c) : '.')).join(''));
+  console.log('');
+}
+
+if (process.argv.includes('--write')) {
+  const rects = [];
+  frames.forEach((g, f) => {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (g[y][x]) rects.push(`<rect x="${f * W + x}" y="${y}" width="1" height="1" fill="${g[y][x]}"/>`);
+    }
+  });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * FRAMES}" height="${H}" viewBox="0 0 ${W * FRAMES} ${H}" data-cell="${W}" data-fps="2">
+  <!-- Hand-plotted pixel art, one rect per pixel, generated by tools/mk-charlotte.mjs. -->
+${rects.join('\n')}
+</svg>
+`;
+  const out = path.resolve(import.meta.dirname, '../assets/svg/charlotte-idle.svg');
+  await writeFile(out, svg);
+  console.log(`wrote ${out} (${rects.length} rects)`);
+}

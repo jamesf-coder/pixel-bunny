@@ -1,0 +1,24 @@
+{
+  "name": "pixel-bunny",
+  "version": "0.1.0",
+  "description": "Cute 2D pixel-art side-scroller starring a white rabbit",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node --test tests/",
+    "build": "node tools/build.mjs",
+    "serve": "node tools/serve.mjs",
+    "dev": "node tools/build.mjs && node tools/serve.mjs",
+    "playtest": "node tools/playtest.mjs",
+    "preview": "node tools/preview.mjs",
+    "art": "node tools/build.mjs && echo 'sprites rebuilt'",
+    "check": "node tools/check-sprites.mjs"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "sharp": "^0.35.6"
+  }
+}
