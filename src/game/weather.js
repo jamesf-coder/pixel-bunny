@@ -42,7 +42,7 @@ export class Weather {
       ...base,
       x: anywhere ? r() * w : -10 - r() * 40,
       y: r() * h,
-      vx: 260 + r() * 280,
+      vx: 130 + r() * 140,
       vy: leaf ? 10 + r() * 18 : 0,
       len: leaf ? 0 : 16 + r() * 22,
       leaf,

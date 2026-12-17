@@ -3,13 +3,22 @@ import {
   GROUND_FRICTION, AIR_FRICTION, JUMP_VELOCITY, JUMP_CUT, COYOTE_TIME, JUMP_BUFFER,
   STOMP_BOUNCE, STOMP_BOUNCE_HELD, SPRING_VELOCITY, PLAYER_W, PLAYER_H,
   PLAYER_MAX_HP, INVULN_TIME, HURT_TIME, RESPAWN_TIME, VIEW,
-  JUMP_POWER_MAX, POWER_JUMP_VELOCITY, SCORE_STOMP, SCORE_CARROT,
+  JUMP_POWER_MAX, POWER_JUMP_VELOCITY, SCORE_STOMP, SCORE_CARROT, SCORE_BEE, TIME_BONUS_PER_SECOND,
+  COMBO_WINDOW, COMBO_MAX, SLIME_SPEED, SLIME_GRAVITY, SLIME_LIFE, SPLAT_LIFE, PLAYER_LIVES,
 } from './constants.js';
-import { clamp, approach, rectsOverlap, sign } from './util.js';
+import { clamp, approach, rectsOverlap, sign, mulberry32 } from './util.js';
 import { createEntity, updateEntity, isStompable } from './entities.js';
 
 const isSolidCode = (c) => c === TILE_CODE.GRASS || c === TILE_CODE.DIRT || c === TILE_CODE.STONE;
-const CREATURE_TYPES = new Set(['snail', 'hedgehog', 'moth']);
+const CREATURE_TYPES = new Set(['snail', 'hedgehog', 'moth', 'bee']);
+const SCORE_BY_TYPE = { bee: SCORE_BEE };
+
+// Deterministic per-level seed: same level, same bee schedule.
+function seedFrom(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
 
 export class World {
   constructor(level, options = {}) {
@@ -27,7 +36,13 @@ export class World {
     this.hp = PLAYER_MAX_HP;
     this.deaths = 0;
     this.carrots = 0;
-    this.jumpPower = 0;
+    this.jumpPower = 1; // one charge to start: the super jump is in reach from move one
+    this.rng = mulberry32(seedFrom(level.id));
+    this.beeTimer = 3.5 + this.rng() * 4;
+    this.timeBonus = 0;
+    this.combo = 0;
+    this.comboTimer = 0;
+    this.lives = PLAYER_LIVES;
     this.respawnTimer = 0;
     this.camera = { x: 0, y: 0 };
     this.checkpoint = { x: level.spawn.x, y: level.spawn.y, active: false };
@@ -45,7 +60,12 @@ export class World {
     this.entities = this.level.entities.map((spec) => createEntity({ ...spec }));
     this.carrotsTotal = this.entities.filter((e) => e.type === 'carrot').length;
     this.carrots = 0;
-    this.jumpPower = 0;
+    this.jumpPower = 1;
+    this.timeBonus = 0;
+    this.beeTimer = 3.5 + this.rng() * 4;
+    this.combo = 0;
+    this.comboTimer = 0;
+    this.lives = PLAYER_LIVES;
     this.score = 0;
     this.hp = PLAYER_MAX_HP;
     this.deaths = 0;
@@ -184,9 +204,22 @@ export class World {
       if (this.respawnTimer <= 0) this.respawn();
       return;
     }
+    if (this.status === 'gameover') {
+      // Out of lives: hold the frame until the player restarts the level.
+      this.player.animT += dt;
+      return;
+    }
 
     this.time += dt;
     const p = this.player;
+
+    // Combo window ticks down; when it lapses the chain starts over.
+    if (this.comboTimer > 0) {
+      this.comboTimer = Math.max(0, this.comboTimer - dt);
+      if (this.comboTimer === 0) this.combo = 0;
+    }
+
+    this.updateBees(dt);
 
     // 1. moving platforms first, so riders inherit this frame's delta
     for (const e of this.entities) if (e.type === 'platform' && !e.dead) updateEntity(e, this, dt);
@@ -211,6 +244,31 @@ export class World {
     if (p.y > this.level.height * TILE + 120) this.fallOut();
 
     this.updateCamera(dt);
+  }
+
+  // Bees are ambient: they arrive on a seeded timer from either edge, cross the
+  // whole level at a random height and leave. Capped so a long idle never turns
+  // the sky into a swarm.
+  updateBees(dt) {
+    this.beeTimer -= dt;
+    if (this.beeTimer > 0) return;
+    this.beeTimer = 7 + this.rng() * 7;
+    const alive = this.entities.reduce((n, e) => n + (e.type === 'bee' && !e.dead ? 1 : 0), 0);
+    if (alive >= 3) return;
+
+    const spawnRow = this.level.spawn.y / TILE;
+    const row = Math.max(1, Math.round(spawnRow - (3 + Math.floor(this.rng() * 4))));
+    const fromLeft = this.rng() < 0.5;
+    const bee = createEntity({
+      type: 'bee',
+      x: fromLeft ? -26 : this.level.width * TILE + 8,
+      y: row * TILE + 3,
+      dir: fromLeft ? 1 : -1,
+      speed: 66 + this.rng() * 58,
+      amp: 9 + this.rng() * 12,
+      phase: this.rng() * 6.28,
+    });
+    this.entities.push(bee);
   }
 
   updatePlayer(dt) {
@@ -323,14 +381,17 @@ export class World {
       if (e.type === 'carrot' && rectsOverlap(prect, erect)) {
         e.dead = true;
         this.carrots++;
-        this.score += SCORE_CARROT;
-        this.emit('collect', { x: e.x + e.w / 2, y: e.y + e.h / 2 });
+        const { value, multiplier } = this.awardScore(SCORE_CARROT);
+        this.emit('collect', { x: e.x + e.w / 2, y: e.y + e.h / 2, score: value, multiplier });
         continue;
       }
 
       if (e.type === 'checkpoint' && !e.active && rectsOverlap(prect, erect)) {
         e.active = true;
         this.checkpoint = { x: e.x + e.w / 2 - p.w / 2, y: e.y + e.h - p.h, active: true };
+        // A checkpoint is a breather: hearts back to full, one charge banked.
+        this.hp = PLAYER_MAX_HP;
+        this.addJumpPower(1, null);
         this.emit('checkpoint', { x: e.x, y: e.y });
         continue;
       }
@@ -350,14 +411,24 @@ export class World {
         continue;
       }
 
+      // Slime only ever hits the player. No bouncing, no stomping, no terrain.
+      if (e.type === 'slime') {
+        if (rectsOverlap(prect, erect)) {
+          this.spawnSplat(e.x + e.w / 2, e.y + e.h);
+          e.dead = true;
+          if (p.invuln <= 0) this.damage(1, { cause: 'slime', fromX: e.x + e.w / 2 });
+        }
+        continue;
+      }
+
       // A power jump ploughs through everything in its arc: no bounce, no
       // damage, every creature on the way dies.
       if (p.powerJump && CREATURE_TYPES.has(e.type) && rectsOverlap(prect, erect)) {
         e.dead = true;
         e.deadT = 0;
-        this.score += SCORE_STOMP;
+        const { value, multiplier } = this.awardScore(SCORE_BY_TYPE[e.type] || SCORE_STOMP);
         if (e.type === 'snail') this.addJumpPower(1, e);
-        this.emit('stomp', { x: e.x + e.w / 2, y: e.y + e.h / 2, creature: e.type, cause: 'power' });
+        this.emit('stomp', { x: e.x + e.w / 2, y: e.y + e.h / 2, creature: e.type, cause: 'power', score: value, multiplier });
         continue;
       }
 
@@ -370,9 +441,9 @@ export class World {
           p.y = e.y - p.h - 0.5;
           p.vy = this.input.jump ? STOMP_BOUNCE_HELD : STOMP_BOUNCE;
           p.onGround = false;
-          this.score += SCORE_STOMP;
+          const { value, multiplier } = this.awardScore(SCORE_BY_TYPE[e.type] || SCORE_STOMP);
           if (e.type === 'snail') this.addJumpPower(1, e);
-          this.emit('stomp', { x: e.x + e.w / 2, y: e.y + e.h / 2, creature: e.type, cause: 'stomp' });
+          this.emit('stomp', { x: e.x + e.w / 2, y: e.y + e.h / 2, creature: e.type, cause: 'stomp', score: value, multiplier });
         } else if (p.invuln <= 0) {
           this.damage(1, { cause: e.type, fromX: e.x + e.w / 2 });
         }
@@ -398,6 +469,49 @@ export class World {
         }
       }
     }
+  }
+
+  // A snail lobs a blob at the player on a parabola: pick a flight time from the
+  // distance, then solve the launch velocity that lands on the player's centre.
+  // No tile collision at all — only the player can be hit by it.
+  spawnSlime(snail) {
+    const p = this.player;
+    const sx = snail.dir > 0 ? snail.x + snail.w : snail.x - 4;
+    const sy = snail.y + snail.h / 2 - 3;
+    const tx = p.x + p.w / 2;
+    const ty = p.y + p.h - 2; // aim at the bunny's feet so a miss splats on the ground
+    const dx = tx - (sx + 4);
+    const dy = ty - (sy + 4);
+
+    const flight = clamp(Math.abs(dx) / SLIME_SPEED, 0.65, 2.2);
+    const slime = createEntity({ type: 'slime', x: sx, y: sy });
+    slime.vx = dx / flight;
+    slime.vy = (dy - 0.5 * SLIME_GRAVITY * flight * flight) / flight;
+    slime.gravity = SLIME_GRAVITY;
+    slime.life = SLIME_LIFE;
+    slime.landY = ty; // where the arc is meant to come down
+    this.entities.push(slime);
+    this.emit('slime', { x: sx, y: sy });
+  }
+
+  // A landed blob leaves a splat behind for a moment. Cosmetic only.
+  spawnSplat(x, y) {
+    // y is the bottom edge, so the splat sits on whatever it hit
+    const splat = createEntity({ type: 'splat', x: x - 7, y: y - 8 });
+    splat.life = SPLAT_LIFE;
+    this.entities.push(splat);
+    this.emit('splat', { x, y });
+  }
+
+  // Every scoring event inside COMBO_WINDOW doubles the multiplier (capped).
+  // Returns the points actually awarded so events/renderers can show both.
+  awardScore(base) {
+    this.combo = this.comboTimer > 0 ? this.combo + 1 : 1;
+    this.comboTimer = COMBO_WINDOW;
+    const multiplier = Math.min(COMBO_MAX, 2 ** (this.combo - 1));
+    const value = base * multiplier;
+    this.score += value;
+    return { value, multiplier, combo: this.combo };
   }
 
   // Bank a charge, capped at JUMP_POWER_MAX. Emits 'charge' so the HUD and audio
@@ -451,8 +565,16 @@ export class World {
   }
 
   die(opts = {}) {
-    if (this.status === 'dead') return;
+    if (this.status === 'dead' || this.status === 'gameover') return;
     this.deaths++;
+    this.lives -= 1;
+    if (this.lives <= 0) {
+      this.status = 'gameover';
+      this.player.vy = -220;
+      this.player.vx = 0;
+      this.emit('gameover', { cause: opts.cause || 'unknown', x: this.player.x, y: this.player.y });
+      return;
+    }
     this.status = 'dead';
     this.respawnTimer = RESPAWN_TIME;
     this.player.vy = -220;
@@ -474,7 +596,7 @@ export class World {
     this.player.anim = 'cheer';
     this.player.animT = 0;
     this.player.vx = 0;
-    this.timeBonus = Math.max(0, Math.round((this.level.par || 60) - this.time) * 10);
+    this.timeBonus = Math.max(0, Math.round(((this.level.par || 60) - this.time) * TIME_BONUS_PER_SECOND));
     this.score += this.timeBonus;
     this.emit('cleared', { timeBonus: this.timeBonus, score: this.score });
   }
@@ -527,9 +649,14 @@ export class World {
       score: this.score,
       hp: this.hp,
       deaths: this.deaths,
+      lives: this.lives,
       carrots: this.carrots,
       carrotsTotal: this.carrotsTotal,
       jumpPower: this.jumpPower,
+      timeBonus: this.timeBonus,
+      combo: this.combo,
+      comboTimer: this.comboTimer,
+      beeTimer: this.beeTimer,
       respawnTimer: this.respawnTimer,
       camera: this.camera,
       checkpoint: this.checkpoint,
@@ -538,6 +665,7 @@ export class World {
     Object.assign(w, data);
     w.level = this.level;
     w.options = this.options;
+    w.rng = this.rng; // function: shared, since clones only look a second ahead
     w.onEvent = null;
     w.events = [];
     w.player.riding = null;
@@ -574,7 +702,11 @@ export class World {
       carrots: this.carrots,
       carrotsTotal: this.carrotsTotal,
       jumpPower: this.jumpPower,
+      timeBonus: this.timeBonus,
+      combo: this.combo,
+      comboTimer: Number(this.comboTimer.toFixed(2)),
       deaths: this.deaths,
+      lives: this.lives,
       checkpoint: { ...this.checkpoint },
       player: {
         x: Number(p.x.toFixed(2)), y: Number(p.y.toFixed(2)),

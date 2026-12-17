@@ -29,6 +29,11 @@ export function installTestApi(game) {
     setAutoStep: (on) => { game.autoStep = !!on; },
     setMuted: (on) => { game.muted = !!on; },
     weather: () => (game.weather ? game.weather.kind : null),
+    audio: () => (game.audio ? {
+      state: game.audio.ctx.state,
+      muted: game.muted,
+      buzz: Number(game.audio.buzz.out.gain.value.toFixed(4)),
+    } : null),
     setWeather: (kind) => { game.weather = new Weather(kind, 7); return game.weather.kind; },
     nextLevel: () => { game.nextLevel(); return snap(); },
 
@@ -62,6 +67,8 @@ export function installTestApi(game) {
     clearEvents: () => { if (game.world) game.world.events.length = 0; },
 
     // ---- manipulation ----
+    hurt: (n = 1) => { if (game.world) game.world.player.invuln = 0; game.world && game.world.damage(n, { cause: 'debug' }); return snap(); },
+    grantPower: (n = 3) => { if (game.world) game.world.jumpPower = n; return snap(); },
     teleport: (x, y) => {
       if (!game.world) return null;
       const p = game.world.player;

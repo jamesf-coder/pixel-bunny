@@ -1,4 +1,4 @@
-import { TILE, TILE_CODE, VIEW, THEMES, JUMP_POWER_MAX } from '../core/constants.js';
+import { TILE, TILE_CODE, VIEW, THEMES, JUMP_POWER_MAX, COMBO_WINDOW, COMBO_MAX, SPLAT_LIFE } from '../core/constants.js';
 import { drawText, textWidth } from './font.js';
 
 const TILE_SPRITE = {
@@ -11,6 +11,7 @@ const TILE_SPRITE = {
 
 const CREATURE_SPRITE = {
   snail: 'snail-walk',
+  bee: 'bee-fly',
   hedgehog: 'hedgehog-walk',
   moth: 'moth-fly',
 };
@@ -235,6 +236,19 @@ export class Renderer {
       const sy = e.y - cam.y;
       if (sx < -80 || sx > VIEW.w + 80 || sy < -100 || sy > VIEW.h + 100) continue;
 
+      if (e.type === 'splat') {
+        const s = this.sprite('slime-splat');
+        const progress = 1 - Math.max(0, e.life ?? SPLAT_LIFE) / SPLAT_LIFE;
+        const frame = Math.min(s.frames - 1, Math.floor(progress * s.frames));
+        this.drawSprite('slime-splat', frame, sx + e.w / 2 - s.cell[0] / 2, sy + e.h - s.cell[1]);
+        continue;
+      }
+      if (e.type === 'slime') {
+        const s = this.sprite('slime-shot');
+        const frame = Math.floor(e.t * s.fps) % s.frames;
+        this.drawSprite('slime-shot', frame, sx + e.w / 2 - s.cell[0] / 2, sy + e.h / 2 - s.cell[1] / 2);
+        continue;
+      }
       if (e.type === 'carrot') {
         const bob = Math.sin(e.t * 3) * 1.5;
         const s = this.sprite('item-carrot');
@@ -292,8 +306,88 @@ export class Renderer {
     }
   }
 
-  drawPlayer(world) {
+  // Super-jump sparks and puffs, drawn in world space behind the bunny.
+  drawSuperFx(fx, world) {
+    if (!fx || !fx.length) return;
+    const ctx = this.ctx;
+    const cam = world.camera;
+    for (const f of fx) {
+      const a = Math.max(0, f.life / f.max);
+      const x = Math.round(f.x - cam.x);
+      const y = Math.round(f.y - cam.y);
+      if (f.kind === 'ring') {
+        ctx.globalAlpha = a * 0.9;
+        ctx.strokeStyle = '#fff6d8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(1, f.r), 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (f.kind === 'puff') {
+        ctx.globalAlpha = a * 0.45;
+        ctx.fillStyle = '#fff1c9';
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(1, f.r), 0, Math.PI * 2);
+        ctx.fill();
+      } else if (f.kind === 'streak') {
+        ctx.globalAlpha = a * 0.9;
+        ctx.fillStyle = '#fff6d8';
+        ctx.fillRect(x, y, 2, Math.round(f.len));
+      } else if (f.kind === 'ghost') {
+        const g = this.tinted(PLAYER_SPRITE[f.anim] || 'rabbit-idle', '#ffd166');
+        if (g) {
+          const gw = g.cell[0], gh = g.cell[1];
+          const frame = Math.floor(f.animT * g.fps) % g.frames;
+          ctx.globalAlpha = a * 0.4;
+          ctx.save();
+          ctx.translate(Math.round(f.x - cam.x), Math.round(f.y - cam.y));
+          if (f.flip) ctx.scale(-1, 1);
+          ctx.drawImage(g.image, frame * gw, 0, gw, gh, -gw / 2, -gh, gw, gh);
+          ctx.restore();
+        }
+      } else {
+        ctx.globalAlpha = a;
+        ctx.fillStyle = a > 0.55 ? '#fff6d8' : '#ffd166';
+        ctx.fillRect(x, y, f.size, f.size);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Golden aura + rising speed lines that follow the bunny through a super jump.
+  drawSuperAura(world) {
     const p = world.player;
+    const ctx = this.ctx;
+    const cam = world.camera;
+    const t = world.time || 0;
+    const cx = p.x + p.w / 2 - cam.x;
+    const cy = p.y + p.h / 2 - cam.y;
+    const pulse = 0.84 + 0.16 * Math.sin(t * 38);
+    const rad = 30 * pulse;
+    const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, rad);
+    g.addColorStop(0, 'rgba(255, 250, 230, 0.85)');
+    g.addColorStop(0.45, 'rgba(255, 196, 70, 0.5)');
+    g.addColorStop(1, 'rgba(255, 180, 60, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255, 250, 230, 0.9)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 6; i++) {
+      const ox = (i % 2 ? 1 : -1) * (12 + Math.floor(i / 2) * 5) + Math.sin(t * 44 + i) * 1.5;
+      const y0 = cy + 16 - ((t * 300 + i * 19) % 34);
+      ctx.beginPath();
+      ctx.moveTo(Math.round(cx + ox) + 0.5, Math.round(y0) + 0.5);
+      ctx.lineTo(Math.round(cx + ox) + 0.5, Math.round(y0 + 10) + 0.5);
+      ctx.stroke();
+    }
+  }
+
+  drawPlayer(world, fx) {
+    this.drawSuperFx(fx, world);
+    const p = world.player;
+    if (p.powerJump) this.drawSuperAura(world);
     if (p.blink && p.invuln > 0 && Math.floor(p.invuln * 22) % 2 === 0) return;
     const name = PLAYER_SPRITE[p.anim] || 'rabbit-idle';
     const s = this.sprite(name);
@@ -303,12 +397,12 @@ export class Renderer {
     this.drawSprite(name, frame, x, y, { flip: p.facing < 0 });
   }
 
-  drawWorld(world) {
+  drawWorld(world, fx) {
     this.background(world);
     this.drawTiles(world);
     this.drawDecor(world);
     this.drawEntities(world);
-    this.drawPlayer(world);
+    this.drawPlayer(world, fx);
   }
 
   // Bushes and grass tufts sprinkled on open ground, placed deterministically
@@ -364,8 +458,26 @@ export class Renderer {
     const score = String(world.score).padStart(5, '0');
     drawText(ctx, score, VIEW.w - 6 - textWidth(score), 8, { scale: 1 });
 
-    const levelLabel = `${info.levelIndex !== undefined ? info.levelIndex + 1 : 1}/${info.levelTotal || 1}`;
-    drawText(ctx, levelLabel, VIEW.w - 6 - textWidth(levelLabel), 20, { scale: 1, color: '#ffd166' });
+    // level number, centred along the top
+    const lvNum = (info.levelIndex !== undefined ? info.levelIndex + 1 : 1);
+    const levelLabel = `LEVEL ${lvNum} / ${info.levelTotal || 1}`;
+    drawText(ctx, levelLabel, Math.round((VIEW.w - textWidth(levelLabel)) / 2), 8, { scale: 1, color: '#f7f0e8' });
+
+    // lives left this level, beside the hearts
+    const livesLabel = `LIVES ${world.lives ?? 3}`;
+    drawText(ctx, livesLabel, 62, 9, { scale: 1, color: '#ded6e8' });
+
+    // Combo meter: the multiplier and the time left to chain the next pickup.
+    if ((world.combo || 0) > 1) {
+      const mult = Math.min(COMBO_MAX, 2 ** (world.combo - 1));
+      const label = `x${mult}`;
+      drawText(ctx, label, VIEW.w - 6 - textWidth(label), 32, { scale: 1, color: '#ffd166' });
+      const frac = Math.max(0, Math.min(1, (world.comboTimer || 0) / COMBO_WINDOW));
+      ctx.fillStyle = '#3b2d4a';
+      ctx.fillRect(VIEW.w - 36, 40, 30, 3);
+      ctx.fillStyle = frac > 0.35 ? '#ffd166' : '#f4903f';
+      ctx.fillRect(VIEW.w - 36, 40, Math.round(30 * frac), 3);
+    }
   }
 
   // -------------------------------------------------------------- overlays --
@@ -393,10 +505,11 @@ export class Renderer {
     }
     if (kind === 'clear') {
       this.dim(0.5);
-      this.centerText('LEVEL CLEAR!', 84, { scale: 2, color: '#ffd166' });
-      this.centerText(`SCORE ${data.score}`, 118, { color: '#ffffff' });
-      this.centerText(`CARROTS ${data.carrots}/${data.carrotsTotal}`, 132, { color: '#ffffff' });
-      this.centerText(`TIME ${data.time.toFixed(1)}S`, 146, { color: '#ffffff' });
+      this.centerText('LEVEL CLEAR!', 78, { scale: 2, color: '#ffd166' });
+      this.centerText(`SCORE ${data.score}`, 108, { color: '#ffffff' });
+      this.centerText(`CARROTS ${data.carrots}/${data.carrotsTotal}`, 121, { color: '#ffffff' });
+      this.centerText(`TIME ${data.time.toFixed(1)}S   PAR ${data.par}S`, 134, { color: '#ffffff' });
+      if (data.timeBonus > 0) this.centerText(`SPEED BONUS +${data.timeBonus}`, 147, { color: '#b6ecab' });
       if (data.last) this.centerText('PRESS SPACE FOR THE ENDING', 182, { color: '#b6ecab' });
       else this.centerText('PRESS SPACE TO CONTINUE', 182, { color: '#b6ecab' });
       return;
@@ -418,7 +531,7 @@ export class Renderer {
       const bob = Math.sin(data.t * 2) * 2;
       this.drawSprite('rabbit-idle', Math.floor(data.t * 3) % bunny.frames,
         (VIEW.w - bunny.cell[0] * scale) / 2, 54 + bob, { scale });
-      this.centerText('BUNNY RUN', 18, { scale: 3, color: '#ffffff' });
+      this.centerText('PIXEL BUNNY', 18, { scale: 3, color: '#ffffff' });
       this.centerText('A VERY CUTE SIDE SCROLLER', 46, { color: '#ffd166' });
       if (Math.floor(data.t * 2) % 2 === 0) this.centerText('PRESS SPACE TO START', 152, { color: '#ffffff' });
       this.centerText('ARROWS / A D TO MOVE   SPACE TO HOP', 178, { color: '#ded6e8' });
@@ -429,6 +542,12 @@ export class Renderer {
     }
     if (kind === 'dead') {
       this.dim(0.25, '#d94f5c');
+    }
+    if (kind === 'gameover') {
+      this.dim(0.68, '#241b2f');
+      this.centerText('GAME OVER', 92, { scale: 3, color: '#d94f5c' });
+      this.centerText(`LEVEL ${data.level}   SCORE ${data.score}`, 132, { color: '#ded6e8' });
+      this.centerText('PRESS SPACE TO RETURN TO THE TITLE', 162, { color: '#b6ecab' });
     }
   }
 }

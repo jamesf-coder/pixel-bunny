@@ -1,8 +1,11 @@
-import { TILE, TILE_CODE, GRAVITY, MAX_FALL } from './constants.js';
+import { TILE, TILE_CODE, GRAVITY, MAX_FALL, SLIME_LIFE, SLIME_GRAVITY, SLIME_COOLDOWN, SLIME_RANGE, SPLAT_LIFE, VIEW } from './constants.js';
 import { clamp } from './util.js';
 
 const SPECS = {
   snail:    { w: 20, h: 14, speed: 24,  stompable: true,  anim: 'snail-walk' },
+  bee:      { w: 18, h: 12, speed: 86,  stompable: true,  anim: 'bee-fly' },
+  slime:    { w: 8,  h: 8 },
+  splat:    { w: 14, h: 8 },
   hedgehog: { w: 20, h: 15, speed: 38,  stompable: false, anim: 'hedgehog-walk' },
   moth:     { w: 18, h: 14, speed: 46,  stompable: true,  anim: 'moth-fly' },
   carrot:   { w: 12, h: 14 },
@@ -43,6 +46,18 @@ export function createEntity(spec) {
       e.dir = spec.dir || -1;
       e.stompable = s.stompable;
       e.ledgeTurn = true;
+      // snails spit; stagger the first shot so a row of them never fires in sync
+      if (spec.type === 'snail') e.shootT = 1.4 + ((e.x * 0.017) % 1.6);
+      break;
+    case 'bee':
+      // Bees ignore the floor: they fly a straight line across the level with a
+      // gentle bob, and vanish once they leave the far edge.
+      e.speed = spec.speed || s.speed;
+      e.dir = spec.dir || -1;
+      e.stompable = true;
+      e.oy = e.y;
+      e.amp = spec.amp || 14;
+      e.phase = spec.phase || 0;
       break;
     case 'moth':
       e.ox = e.x;
@@ -100,6 +115,50 @@ export function updateEntity(e, world, dt) {
       }
       if (e.x === before && e.vx !== 0) e.dir = -e.dir;
       e.facing = e.dir;
+
+      // Snails spit slime at a player who is in front of them and roughly level.
+      if (e.type === 'snail' && world.status === 'playing') {
+        e.shootT -= dt;
+        if (e.shootT <= 0) {
+          e.shootT = SLIME_COOLDOWN;
+          const p = world.player;
+          const dx = (p.x + p.w / 2) - (e.x + e.w / 2);
+          const dy = (p.y + p.h / 2) - (e.y + e.h / 2);
+          const inFront = Math.sign(dx) === e.dir;
+          // only shoot when the snail is actually on screen: a blob lobbed from
+          // off-camera is unfair and invisible
+          const cam = world.camera;
+          const onScreen = e.x + e.w > cam.x - 16 && e.x < cam.x + VIEW.w + 16;
+          if (inFront && onScreen && Math.abs(dx) < SLIME_RANGE * TILE && Math.abs(dy) < 4 * TILE) {
+            world.spawnSlime(e);
+          }
+        }
+      }
+      break;
+    }
+    case 'slime': {
+      e.vy += (e.gravity ?? SLIME_GRAVITY) * dt;
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      e.life = (e.life ?? SLIME_LIFE) - dt;
+      // arc is over once it comes back down to the height it was aimed at
+      const landed = e.vy > 0 && e.landY !== undefined && e.y + e.h / 2 >= e.landY;
+      if (e.life <= 0 || landed) {
+        world.spawnSplat(e.x + e.w / 2, e.y + e.h);
+        e.dead = true;
+      }
+      break;
+    }
+    case 'splat': {
+      e.life = (e.life ?? SPLAT_LIFE) - dt;
+      if (e.life <= 0) e.dead = true;
+      break;
+    }
+    case 'bee': {
+      e.x += e.dir * e.speed * dt;
+      e.y = e.oy + Math.sin(e.t * 3.1 + e.phase) * e.amp;
+      e.facing = e.dir;
+      if (e.x < -60 || e.x > world.level.width * TILE + 60) e.dead = true;
       break;
     }
     case 'moth': {
@@ -133,7 +192,7 @@ export function entityRect(e) {
 }
 
 export function isStompable(e) {
-  return e.type === 'snail' || e.type === 'moth';
+  return e.type === 'snail' || e.type === 'moth' || e.type === 'bee';
 }
 
 export function clampToLevel(e, level) {

@@ -1,4 +1,4 @@
-import { VIEW, FIXED_DT, SCORE_STOMP, SCORE_CARROT } from '../core/constants.js';
+import { VIEW, FIXED_DT } from '../core/constants.js';
 import { World } from '../core/world.js';
 import { LEVELS, getLevel } from '../core/levels.js';
 import { Renderer } from './render.js';
@@ -44,7 +44,80 @@ export class Game {
     const gain = ctx.createGain();
     gain.gain.value = 0.18;
     gain.connect(ctx.destination);
-    this.audio = { ctx, gain };
+
+    // Bee buzz: two detuned sawtooths through a lowpass with a fast tremolo, so
+    // it flutters like wings. Its own gain sits at zero until a bee is on screen.
+    const buzzOut = ctx.createGain();
+    buzzOut.gain.value = 0;
+    const buzzFilter = ctx.createBiquadFilter();
+    buzzFilter.type = 'lowpass';
+    buzzFilter.frequency.value = 850;
+    const buzzA = ctx.createOscillator();
+    buzzA.type = 'sawtooth';
+    buzzA.frequency.value = 168;
+    const buzzB = ctx.createOscillator();
+    buzzB.type = 'sawtooth';
+    buzzB.frequency.value = 177;
+    buzzA.connect(buzzFilter);
+    buzzB.connect(buzzFilter);
+    buzzFilter.connect(buzzOut).connect(gain);
+    const lfo = ctx.createOscillator();
+    lfo.type = 'sine';
+    lfo.frequency.value = 31;
+    const lfoDepth = ctx.createGain();
+    lfoDepth.gain.value = 0.02;
+    lfo.connect(lfoDepth).connect(buzzOut.gain);
+    buzzA.start();
+    buzzB.start();
+    lfo.start();
+
+    this.audio = { ctx, gain, buzz: { out: buzzOut, a: buzzA, b: buzzB } };
+  }
+
+  // 0 = silent, 1 = buzzing right next to the player
+  setBuzz(level) {
+    if (!this.audio) return;
+    const target = this.muted ? 0 : Math.max(0, Math.min(1, level)) * 0.11;
+    this.audio.buzz.out.gain.setTargetAtTime(target, this.audio.ctx.currentTime, 0.05);
+  }
+
+  updateBeeBuzz() {
+    if (!this.audio) return;
+    const w = this.world;
+    if (!w || w.status !== 'playing' || this.paused) { this.setBuzz(0); return; }
+    const cam = w.camera;
+    let level = 0;
+    for (const e of w.entities) {
+      if (e.type !== 'bee' || e.dead) continue;
+      if (e.x + e.w < cam.x || e.x > cam.x + VIEW.w) continue; // only when on screen
+      const dx = Math.abs((e.x + e.w / 2) - (w.player.x + w.player.w / 2)) / (VIEW.w / 2);
+      level = Math.max(level, Math.max(0.3, 1 - Math.min(1, dx) * 0.6));
+    }
+    this.setBuzz(level);
+  }
+
+  // Short filtered-noise burst: the wet part of a splat. `dur` seconds of noise
+  // through a band-pass, decaying to silence.
+  noiseBurst(dur, freq, q = 1, level = 0.5, slide = 0) {
+    if (!this.audio || this.muted) return;
+    const { ctx, gain } = this.audio;
+    const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = q;
+    const t0 = ctx.currentTime;
+    filter.frequency.setValueAtTime(freq, t0);
+    if (slide) filter.frequency.exponentialRampToValueAtTime(Math.max(80, freq + slide), t0 + dur);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(level, t0);
+    env.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    src.connect(filter).connect(env).connect(gain);
+    src.start(t0);
   }
 
   blip(freq, dur = 0.08, type = 'square', slide = 0, when = 0) {
@@ -78,6 +151,9 @@ export class Game {
       case 'checkpoint': this.blip(660, 0.08, 'triangle', 200); this.blip(990, 0.12, 'triangle', 0, 0.07); break;
       case 'cleared': [523, 659, 784, 1047].forEach((f, i) => this.blip(f, 0.12, 'square', 0, i * 0.09)); break;
       case 'start': this.blip(523, 0.08, 'square', 0); this.blip(784, 0.1, 'square', 0, 0.08); break;
+      // snail slime: a short wet "pfft" on the way out, a fatter thud on landing
+      case 'slime': this.noiseBurst(0.09, 2100, 6, 0.35, -900); this.blip(640, 0.08, 'sine', -340); break;
+      case 'splat': this.noiseBurst(0.17, 480, 1.4, 1.05, -260); this.blip(150, 0.12, 'sine', -90); break;
       default: break;
     }
   }
@@ -86,20 +162,30 @@ export class Game {
     const map = {
       jump: 'jump', land: 'land', collect: 'collect', stomp: 'stomp', spring: 'spring',
       hurt: 'hurt', death: 'death', checkpoint: 'checkpoint', powerjump: 'powerjump', charge: 'charge',
+      slime: 'slime', splat: 'splat',
     };
     if (map[ev.type]) this.sfx(map[ev.type]);
+    if (ev.type === 'powerjump') this.spawnSuperBurst(ev.x, ev.y - 2);
     // Score popups for the two things that pay: kills and carrots.
-    if (ev.type === 'stomp') this.addFloater(`+${SCORE_STOMP}`, ev.x, ev.y - 12, '#ffd166');
-    else if (ev.type === 'collect') this.addFloater(`+${SCORE_CARROT}`, ev.x, ev.y - 12, '#f4903f');
+    const points = ev.score;
+    if (ev.type === 'stomp' || ev.type === 'collect') {
+      const mult = ev.multiplier || 1;
+      const text = mult > 1 ? `+${points} x${mult}` : `+${points}`;
+      const color = mult > 1 ? '#ffd166' : ev.type === 'collect' ? '#f4903f' : '#ffd166';
+      this.addFloater(text, ev.x, ev.y - 12, color);
+    }
     if (ev.type === 'cleared') {
       this.sfx('cleared');
       this.onLevelCleared();
     }
+    if (ev.type === 'gameover') this.sfx('death');
   }
 
   addFloater(text, x, y, color) {
     if (!this.world) return;
-    this.floaters.push({ text, x, y, color, t0: this.world.time });
+    // stack near-simultaneous popups so a combo chain stays readable
+    const crowd = this.floaters.filter((f) => Math.abs(f.x - x) < 28 && this.world.time - f.t0 < 0.5).length;
+    this.floaters.push({ text, x, y: y - crowd * 9, color, t0: this.world.time });
     if (this.floaters.length > 16) this.floaters.shift();
   }
 
@@ -157,6 +243,7 @@ export class Game {
   }
 
   advanceFromMenu() {
+    if (this.world && this.world.status === 'gameover') { this.toTitle(); return; }
     if (this.state === 'title') this.startRun();
     else if (this.state === 'clear') this.nextLevel();
     else if (this.state === 'victory') { this.state = 'title'; this.world = null; }
@@ -175,6 +262,8 @@ export class Game {
     if (!level) throw new Error(`no level at index ${index}`);
     this.world = new World(level, { onEvent: (ev) => this.handleWorldEvent(ev) });
     this.floaters = [];
+    this.fx = [];
+    this.fxTimer = 0;
     this.weather = Weather.random(Math.floor(Math.random() * 1e6));
     this.state = 'playing';
     this.paused = false;
@@ -191,7 +280,18 @@ export class Game {
   restartLevel() {
     if (this.state === 'title') return;
     if (this.state === 'victory') { this.startRun(); return; }
+    if (this.world && this.world.status === 'gameover') { this.toTitle(); return; }
     this.loadLevel(this.levelIndex);
+  }
+
+  // Losing the last life ends the run: back to the title screen.
+  toTitle() {
+    this.state = 'title';
+    this.world = null;
+    this.floaters = [];
+    this.weather = null;
+    this.paused = false;
+    this.setBuzz(0);
   }
 
   onLevelCleared() {
@@ -237,6 +337,7 @@ export class Game {
     if (!this.world) return;
     if (this.world.status === 'cleared') {
       this.world.update(dt);
+      this.updateFx(dt);
       return;
     }
     if (this.paused) return;
@@ -248,6 +349,72 @@ export class Game {
       this.acc -= FIXED_DT;
       steps++;
     }
+    if (this.world.player.powerJump) this.emitSuperTrail(dt);
+    this.updateFx(dt);
+  }
+
+  // ---------------------------------------------------------- super-jump fx --
+  // Cosmetic only (never read by the simulation): a launch burst at the feet
+  // plus golden sparks left hanging behind the bunny for the whole ascent.
+  spawnSuperBurst(x, y) {
+    this.fx.push({ kind: 'ring', x, y, r: 5, vr: 170, life: 0.3, max: 0.3 });
+    this.fx.push({ kind: 'ring', x, y, r: 2, vr: 110, life: 0.42, max: 0.42 });
+    for (let i = 0; i < 26; i++) {
+      const a = Math.PI * (0.06 + 0.88 * (i / 25)); // fan out downwards
+      const sp = 70 + Math.random() * 150;
+      this.fx.push({
+        kind: 'spark', x: x + (Math.random() - 0.5) * 10, y: y - 2,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 40,
+        life: 0.3 + Math.random() * 0.26, max: 0.56, size: Math.random() < 0.5 ? 2 : 3,
+      });
+    }
+    for (let i = 0; i < 9; i++) {
+      this.fx.push({
+        kind: 'puff', x: x + (Math.random() - 0.5) * 18, y: y - 3,
+        vx: (Math.random() - 0.5) * 80, vy: 4 + Math.random() * 28,
+        life: 0.3 + Math.random() * 0.18, max: 0.48, r: 3 + Math.random() * 3,
+      });
+    }
+  }
+
+  emitSuperTrail(dt) {
+    const p = this.world.player;
+    const cx = p.x + p.w / 2;
+    const cy = p.y + p.h * 0.6;
+    this.fxTimer += dt;
+    while (this.fxTimer > 0.018) {
+      this.fxTimer -= 0.018;
+      // an after-image of the bunny itself, so the ascent leaves a hot trail
+      this.fx.push({
+        kind: 'ghost', x: cx, y: p.y + p.h, life: 0.17, max: 0.17,
+        anim: p.anim, animT: p.animT, flip: p.facing < 0,
+      });
+      for (let k = 0; k < 2; k++) {
+        this.fx.push({
+          kind: 'spark', x: cx + (Math.random() - 0.5) * 14, y: cy + (Math.random() - 0.5) * 22,
+          vx: (Math.random() - 0.5) * 18, vy: 20 + Math.random() * 50,
+          life: 0.24 + Math.random() * 0.16, max: 0.4, size: Math.random() < 0.4 ? 3 : 2,
+        });
+      }
+      if (Math.random() < 0.5) {
+        this.fx.push({
+          kind: 'streak', x: cx + (Math.random() - 0.5) * 16, y: cy + (Math.random() - 0.5) * 10,
+          vx: 0, vy: 70, life: 0.18, max: 0.18, len: 9 + Math.random() * 12,
+        });
+      }
+    }
+  }
+
+  updateFx(dt) {
+    if (!this.fx || !this.fx.length) return;
+    for (const f of this.fx) {
+      f.life -= dt;
+      if (f.kind === 'ring') { f.r += f.vr * dt; continue; }
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      if (f.kind === 'puff') { f.vx *= 0.92; f.vy *= 0.96; f.r += 8 * dt; }
+    }
+    this.fx = this.fx.filter((f) => f.life > 0);
   }
 
   // Deterministic stepping for the test API: bypasses the clock and the
@@ -265,6 +432,7 @@ export class Game {
   }
 
   render() {
+    this.updateBeeBuzz();
     const ctx = this.renderer.ctx;
     ctx.imageSmoothingEnabled = false;
     if (this.state === 'title' || !this.world) {
@@ -272,10 +440,13 @@ export class Game {
       this.renderer.overlay('title', { t: this.time });
       return;
     }
-    this.renderer.drawWorld(this.world);
+    this.renderer.drawWorld(this.world, this.fx);
     this.renderer.drawFloaters(this.floaters.filter((f) => this.world.time - f.t0 <= 1), this.world);
     if (this.weather) this.weather.draw(this.renderer.ctx);
     if (this.world.status === 'dead') this.renderer.overlay('dead');
+    if (this.world.status === 'gameover') {
+      this.renderer.overlay('gameover', { level: this.levelIndex + 1, score: this.world.score });
+    }
     this.renderer.drawHud(this.world, {
       levelIndex: this.levelIndex,
       levelTotal: this.levels.length,
@@ -288,6 +459,8 @@ export class Game {
         carrots: this.world.carrots,
         carrotsTotal: this.world.carrotsTotal,
         time: this.world.time,
+        par: this.world.level.par,
+        timeBonus: this.world.timeBonus,
         last: this.levelIndex === this.levels.length - 1,
       });
     }

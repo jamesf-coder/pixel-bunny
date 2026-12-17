@@ -1,4 +1,5 @@
 import { parseLevel } from './level.js';
+import { GENERATED_LEVEL_SPECS } from './levels.generated.js';
 
 // Levels are authored as small declarative specs (exact tile coordinates, no
 // counting spaces) and expanded into ASCII maps, which are then run through the
@@ -6,7 +7,7 @@ import { parseLevel } from './level.js';
 //
 // Jump budget: apex is ~2.4 tiles, so every climbable step is at most 2 tiles
 // tall and every gap at most 3 tiles wide.
-function buildRows(spec) {
+export function buildRows(spec) {
   const { width, height, surface } = spec;
   const grid = Array.from({ length: height }, () => new Array(width).fill(' '));
   const put = (ch, x, y) => {
@@ -162,7 +163,25 @@ const SUMMIT = {
   ],
 };
 
-export const LEVEL_SPECS = [MEADOW, GROVE, SUMMIT];
+// Every moving platform must carry a reward that is *just* reachable: a carrot
+// two rows above its rest position, at the far end of its sweep. Hand-authored
+// levels get this too, so the rule can never drift.
+function ensurePlatformCarrots(spec) {
+  const movers = (spec.ents || []).filter(([ch]) => ch === '-' || ch === '|');
+  for (const [, mx, my] of movers) {
+    const near = (spec.ents || []).some(
+      ([ch, ex, ey]) => ch === 'o' && Math.abs(ex - mx) <= 3 && Math.abs(ey - my) <= 3,
+    );
+    if (!near) {
+      const cx = Math.min(spec.width - 2, mx + 3);
+      const cy = Math.max(1, my - 2);
+      spec.ents.push(['o', cx, cy]);
+    }
+  }
+  return spec;
+}
+
+export const LEVEL_SPECS = [MEADOW, GROVE, SUMMIT, ...GENERATED_LEVEL_SPECS].map(ensurePlatformCarrots);
 
 export const LEVEL_MAPS = LEVEL_SPECS.map((spec) => ({ spec, rows: buildRows(spec) }));
 

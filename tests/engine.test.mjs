@@ -8,8 +8,8 @@ import { runBot } from '../tools/playtest.mjs';
 const world = (id = 'meadow') => new World(getLevel(id));
 const settle = (w, frames = 40) => { for (let i = 0; i < frames; i++) w.update(1 / 60); return w; };
 
-test('three levels parse and carry a spawn + goal', () => {
-  assert.equal(LEVELS.length, 3);
+test('every level parses and carries a spawn + goal', () => {
+  assert.equal(LEVELS.length, 20);
   for (const level of LEVELS) {
     assert.ok(level.spawn.x > 0, `${level.id} spawn`);
     assert.ok(level.entities.some((e) => e.type === 'goal'), `${level.id} goal`);
@@ -149,10 +149,29 @@ test('the super jump spends one charge and launches at spring strength', () => {
 test('the super jump does nothing without a banked charge', () => {
   const w = world();
   settle(w, 40);
+  w.jumpPower = 0;
   w.press('super');
   w.update(1 / 60);
   assert.equal(w.jumpPower, 0);
   assert.equal(w.player.onGround, true, 'still standing there');
+});
+
+test('a level starts with one charge banked', () => {
+  const w = world();
+  assert.equal(w.jumpPower, 1);
+});
+
+test('checkpoints refill hearts and bank a charge', () => {
+  const w = world();
+  settle(w, 30);
+  w.hp = 1;
+  w.jumpPower = 0;
+  const cp = w.entities.find((e) => e.type === 'checkpoint');
+  w.player.x = cp.x;
+  w.player.y = cp.y + cp.h - w.player.h;
+  w.update(1 / 60);
+  assert.equal(w.hp, 3, 'hearts restored');
+  assert.ok(w.jumpPower >= 1, 'charge banked');
 });
 
 test('the jump button never spends a charge', () => {
@@ -196,7 +215,7 @@ test('stomping a snail banks one jump charge', () => {
   p.y = snail.y - p.h - 12;
   p.vy = 40;
   p.onGround = false;
-  assert.equal(w.jumpPower, 0);
+  w.jumpPower = 0;
   for (let i = 0; i < 20 && !snail.dead; i++) w.update(1 / 60);
   assert.equal(snail.dead, true);
   assert.equal(w.jumpPower, 1, 'one charge banked');
@@ -234,6 +253,266 @@ test('without a power jump the same contact hurts', () => {
   w.update(1 / 60);
   assert.equal(hog.dead, false, 'the hedgehog survives');
   assert.ok(w.hp < 3, 'and the bunny is hurt');
+});
+
+test('pickups inside the combo window double each time, up to 8x', () => {
+  const w = world('meadow');
+  settle(w, 20);
+  const p = w.player;
+  const expected = [10, 20, 40, 80, 80]; // 1x, 2x, 4x, 8x, capped at 8x
+  let total = 0;
+  for (let i = 0; i < expected.length; i++) {
+    const c = w.nearest('carrot');
+    assert.ok(c, 'a carrot to grab');
+    p.x = c.x;
+    p.y = c.y;
+    const before = w.score;
+    w.update(1 / 60);
+    total += expected[i];
+    assert.equal(w.score, total, `pickup ${i + 1} paid ${expected[i]}`);
+    assert.equal(w.score - before, expected[i]);
+  }
+});
+
+test('the combo lapses after the window and starts again at 1x', () => {
+  const w = world('meadow');
+  settle(w, 20);
+  const p = w.player;
+  const c1 = w.nearest('carrot');
+  p.x = c1.x;
+  p.y = c1.y;
+  w.update(1 / 60);
+  assert.equal(w.combo, 1);
+  // wait out the window on solid ground
+  p.x = 6 * TILE;
+  p.y = 10 * TILE - p.h;
+  for (let i = 0; i < 100; i++) w.update(1 / 60); // 1.67 s
+  assert.equal(w.combo, 0, 'chain dropped');
+  assert.equal(w.comboTimer, 0);
+  const c2 = w.nearest('carrot');
+  p.x = c2.x;
+  p.y = c2.y;
+  const before = w.score;
+  w.update(1 / 60);
+  assert.equal(w.score - before, 10, 'back to base value');
+});
+
+test('kills chain with pickups in the same combo', () => {
+  const w = world('meadow');
+  settle(w, 30);
+  const p = w.player;
+  const snail = w.spawn('snail', p.x + 40, p.y + p.h);
+  p.x = snail.x;
+  p.y = snail.y - p.h - 12;
+  p.vy = 40;
+  p.onGround = false;
+  for (let i = 0; i < 20 && !snail.dead; i++) w.update(1 / 60);
+  assert.equal(snail.dead, true);
+  assert.equal(w.score, 50, 'kill paid base');
+  const c = w.nearest('carrot');
+  p.x = c.x;
+  p.y = c.y;
+  const before = w.score;
+  w.update(1 / 60);
+  assert.equal(w.score - before, 20, 'carrot doubled by the kill combo');
+});
+
+test('a snail facing the player spits slime that costs a heart', () => {
+  const w = world('meadow');
+  settle(w, 30);
+  const p = w.player;
+  p.x = 20 * TILE;
+  p.y = 8 * TILE;
+  const hurts = [];
+  w.onEvent = (ev) => { if (ev.type === 'hurt') hurts.push(ev.cause); };
+  // dir -1 faces left, i.e. towards the player; parked so only the slime can hit
+  const snail = w.spawn('snail', p.x + 70, 10 * TILE - 14, { dir: -1 });
+  snail.speed = 0;
+  for (const e of w.entities) if (e.type === 'snail' && e !== snail) e.dead = true;
+  const hp = w.hp;
+  let sawSlime = false;
+  for (let i = 0; i < 60 * 6 && w.hp === hp; i++) {
+    w.update(1 / 60);
+    if (w.entities.some((e) => e.type === 'slime' && !e.dead)) sawSlime = true;
+  }
+  assert.ok(sawSlime, 'slime was fired');
+  assert.ok(w.hp < hp, 'a heart was lost');
+  assert.ok(hurts.includes('slime'), `hurt cause was ${hurts.join(',')}`);
+});
+
+test('slime flies on a parabola, not a straight line', () => {
+  const w = world('meadow');
+  settle(w, 30);
+  const p = w.player;
+  p.x = 20 * TILE;
+  p.y = 8 * TILE;
+  const snail = w.spawn('snail', p.x + 70, 10 * TILE - 14, { dir: -1 });
+  snail.speed = 0;
+  for (const e of w.entities) if (e.type === 'snail' && e !== snail) e.dead = true;
+  let slime = null;
+  for (let i = 0; i < 60 * 6 && !slime; i++) {
+    w.update(1 / 60);
+    slime = w.entities.find((e) => e.type === 'slime') || null;
+  }
+  assert.ok(slime, 'slime fired');
+  assert.ok(slime.vy < 0, `launched upward (vy=${slime.vy.toFixed(1)})`);
+  const y0 = slime.y;
+  let peak = y0;
+  for (let i = 0; i < 120; i++) {
+    w.update(1 / 60);
+    peak = Math.min(peak, slime.y);
+    if (slime.dead) break;
+  }
+  assert.ok(peak < y0 - 6, `arcs above its launch point (${(y0 - peak).toFixed(1)}px)`);
+  assert.ok(slime.dead || slime.vy > 0, 'and comes back down');
+});
+
+test('snails only shoot while they are on screen', () => {
+  // 9 tiles is inside the view and inside range; 16 tiles is inside range but
+  // off-camera, and must stay silent.
+  for (const [tiles, shouldFire] of [[9, true], [16, false]]) {
+    const w = world('meadow');
+    settle(w, 20);
+    const p = w.player;
+    p.x = 10 * TILE;
+    p.y = 8 * TILE;
+    const snail = w.spawn('snail', p.x + tiles * TILE, 10 * TILE - 14, { dir: -1 });
+    snail.speed = 0;
+    for (const e of w.entities) if (e.type === 'snail' && e !== snail) e.dead = true;
+    let fired = false;
+    for (let i = 0; i < 60 * 6; i++) {
+      w.update(1 / 60);
+      if (w.entities.some((e) => e.type === 'slime')) fired = true;
+    }
+    assert.equal(fired, shouldFire, `at ${tiles} tiles`);
+  }
+});
+
+test('firing and landing emit events the audio layer listens for', () => {
+  const w = world('meadow');
+  settle(w, 30);
+  const p = w.player;
+  p.x = 20 * TILE;
+  p.y = 8 * TILE;
+  const seen = [];
+  w.onEvent = (ev) => { if (ev.type === 'slime' || ev.type === 'splat') seen.push(ev.type); };
+  const snail = w.spawn('snail', p.x + 70, 10 * TILE - 14, { dir: -1 });
+  snail.speed = 0;
+  for (const e of w.entities) if (e.type === 'snail' && e !== snail) e.dead = true;
+  for (let i = 0; i < 60 * 8; i++) w.update(1 / 60);
+  assert.ok(seen.includes('slime'), 'slime fired event');
+  assert.ok(seen.includes('splat'), 'splat landed event');
+  assert.ok(seen.indexOf('slime') < seen.indexOf('splat'), 'fired before it landed');
+});
+
+test('a landed slime leaves a splat that fades', () => {
+  const w = world('meadow');
+  settle(w, 30);
+  const p = w.player;
+  p.x = 20 * TILE;
+  p.y = 8 * TILE;
+  const snail = w.spawn('snail', p.x + 70, 10 * TILE - 14, { dir: -1 });
+  snail.speed = 0;
+  for (const e of w.entities) if (e.type === 'snail' && e !== snail) e.dead = true;
+  let splat = false;
+  for (let i = 0; i < 60 * 8 && !splat; i++) {
+    w.update(1 / 60);
+    splat = w.entities.some((e) => e.type === 'splat' && !e.dead);
+  }
+  assert.ok(splat, 'a splat appears where the blob lands');
+  for (let i = 0; i < 90; i++) w.update(1 / 60);
+  assert.equal(w.entities.some((e) => e.type === 'splat' && !e.dead), false, 'and it fades away');
+});
+
+test('a snail facing away does not spit', () => {
+  const w = world('meadow');
+  settle(w, 30);
+  const p = w.player;
+  p.x = 20 * TILE;
+  p.y = 8 * TILE;
+  // dir +1 faces right, away from the player on its left
+  const snail = w.spawn('snail', p.x + 70, 10 * TILE - 14, { dir: 1 });
+  snail.speed = 0;
+  for (const e of w.entities) if (e.type === 'snail' && e !== snail) e.dead = true;
+  let fired = false;
+  for (let i = 0; i < 60 * 4; i++) {
+    w.update(1 / 60);
+    // other snails in the level may fire; only ours matters here
+    if (w.entities.some((e) => e.type === 'slime' && !e.dead && Math.abs(e.x - snail.x) < 40)) fired = true;
+  }
+  assert.equal(fired, false, 'no slime from a snail looking the other way');
+});
+
+test('a death costs a life and refills hearts', () => {
+  const w = world('meadow');
+  settle(w, 30);
+  assert.equal(w.lives, 3);
+  w.player.invuln = 0;
+  w.damage(99, { cause: 'test' });
+  assert.equal(w.lives, 2, 'life spent');
+  for (let i = 0; i < 200 && w.status === 'dead'; i++) w.update(1 / 60);
+  assert.equal(w.status, 'playing');
+  assert.equal(w.hp, 3, 'hearts restored at the checkpoint');
+});
+
+test('three deaths ends the level', () => {
+  const w = world('meadow');
+  settle(w, 30);
+  for (let i = 0; i < 3; i++) {
+    w.player.invuln = 0;
+    w.damage(99, { cause: 'test' });
+    for (let j = 0; j < 200 && w.status === 'dead'; j++) w.update(1 / 60);
+  }
+  assert.equal(w.status, 'gameover');
+  assert.equal(w.lives, 0);
+  const x = w.player.x;
+  for (let i = 0; i < 60; i++) w.update(1 / 60);
+  assert.equal(w.player.x, x, 'the world is frozen on the out-of-lives screen');
+});
+
+test('a bee turns up on its timer and pays 200', () => {
+  const w = world('meadow');
+  w.jumpPower = 1;
+  let bee = null;
+  for (let i = 0; i < 60 * 30 && !bee; i++) {
+    w.update(1 / 60);
+    bee = w.entities.find((e) => e.type === 'bee' && !e.dead) || null;
+  }
+  assert.ok(bee, 'a bee arrived');
+  // smack it in mid-air with a power jump
+  const p = w.player;
+  p.x = bee.x - 4;
+  p.y = bee.y - 4;
+  p.onGround = false;
+  p.powerJump = true;
+  const before = w.score;
+  w.update(1 / 60);
+  assert.equal(bee.dead, true, 'bee killed');
+  assert.equal(w.score - before, 200, 'bees pay 200');
+});
+
+test('finishing under par pays a speed bonus', () => {
+  const w = world('meadow'); // par 60
+  const goal = w.entities.find((e) => e.type === 'goal');
+  w.time = 10;
+  const before = w.score;
+  w.player.x = goal.x;
+  w.player.y = goal.y;
+  w.update(1 / 60);
+  assert.equal(w.status, 'cleared');
+  assert.equal(w.timeBonus, 500, '(60 - 10) * 10');
+  assert.equal(w.score - before, 500);
+});
+
+test('every moving platform has a carrot within reach', () => {
+  for (const level of LEVELS) {
+    const movers = level.entities.filter((e) => e.type === 'platform');
+    const carrots = level.entities.filter((e) => e.type === 'carrot');
+    for (const m of movers) {
+      const near = carrots.some((c) => Math.abs(c.x - m.x) <= 4 * TILE && Math.abs(c.y - m.y) <= 4 * TILE);
+      assert.ok(near, `${level.id}: moving platform at ${m.x},${m.y} has no carrot within reach`);
+    }
+  }
 });
 
 test('no spike run is longer than two tiles', () => {

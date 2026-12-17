@@ -1,9 +1,10 @@
-# Bunny Run 🐰
+# Pixel Bunny 🐰
 
-A cute 2D pixel-art side-scroller starring a white rabbit. Three hand-authored
-levels, three creature types, springs, moving platforms, checkpoints and a
-deterministic test API that lets you drive the game from a script. Stomping snails
-banks jump power: hold the jump button and release for a spring-strength launch.
+A cute 2D pixel-art side-scroller starring a white rabbit. **Twenty levels** of
+rising difficulty, bumble bees that cross the sky, springs, moving platforms,
+checkpoints and a deterministic test API that lets you drive the game from a
+script. Stomping snails banks jump power; a separate button spends it on a
+spring-strength super jump.
 
 ![the sprite set](docs/art.png)
 
@@ -21,18 +22,42 @@ npm run serve        # http://localhost:8099
 `npm run dev` does both in one go.
 
 Controls: **←/→ or A/D** move, **Space/W/↑/Z** hop, **P** pause, **R** restart,
-**M** mute. On touch devices on-screen buttons appear.
+**M** mute. On touch devices on-screen buttons appear: the left pad moves, ▲ hops and
+✦ spends a banked charge. In landscape the 16:9 stage fills the full height of the
+screen and the pads sit in the bottom corners (in the letterbox bars on a 2:1+
+phone), sized to the viewport so they stay clear of the play area.
 
-Jump power: each stomped snail banks one charge (three max, shown as pips under the
-carrot counter). **X or Shift** fires the super jump — a spring-strength launch that
+Jump power: every level starts with one charge, each stomped snail banks another
+(three max, shown as pips under the carrot counter) and checkpoints top you back
+up.
+
+Hearts and lives: three hearts per life, and **three lives per level** — the HUD
+shows `LIVES n` beside the hearts. Losing all hearts costs a life and puts you back
+at the last checkpoint with full hearts; losing the third life is **game over** — the
+run ends and Space returns you to the title screen.
+
+Snails spit: a snail facing you, in range (18 tiles) **and on screen**, and roughly
+level, lobs a blob of slime every ~3s. It travels on a slow parabola — solved so the
+arc lands where you were standing — ignores terrain entirely, and only hurts you:
+one heart, with the usual invulnerability window. A blob that lands (or hits you)
+leaves a green splat on the ground for a moment. **X or Shift** fires the super jump — a spring-strength launch that
 spends one charge and smashes through any creature it touches. The jump key is untouched:
 Space is always an ordinary hop and never spends a charge. The on-screen pad gets a
-matching ✦ button on touch devices.
+matching ✦ button on touch devices. A super jump leaves a launch burst (expanding
+rings, sparks and dust at the feet) and, for the whole ascent, golden after-images of
+the bunny with rising streaks and sparks behind it.
 
 Weather: every level rolls rain, snow or wind when it loads. It is cosmetic only —
 particles live in screen space and never touch the simulation.
 
-Charlotte waits at the end of each level; touch her to finish.
+Charlotte waits at the end of each level; touch her to finish. Finishing under par
+pays a **speed bonus** of 10 points per second saved, shown on the clear card.
+
+Bees: a bumble bee turns up every so often, crosses the whole level at a random
+height and pays **200 points** if you can hit it — usually with a super jump. The
+schedule is seeded per level, so it is the same every run.
+
+Checkpoints now refill hearts as well as moving your respawn point.
 
 ## Layout
 
@@ -50,12 +75,15 @@ tools/ascii-sprite.mjs  prints a built sprite as palette letters, pixel by pixel
 tools/mk-hedgehog.mjs   rasterises the hand-plotted hedgehog into pixel-exact SVG
 tools/diff-shots.mjs    pixel diff of two canvas screenshots (render-regression proof)
 tools/mk-charlotte.mjs  rasterises Charlotte into pixel-exact SVG
+tools/gen-levels.mjs    generates levels 4-20 (generate-and-test: only ships a
+                        layout the bot can finish)
 src/core/             engine: physics, entities, levels, world (no DOM at all)
 src/game/             canvas renderer, bitmap font, shell, audio
 src/test/api.js       window.BunnyTest
-tests/engine.test.mjs node:test suite (28 tests, headless)
+tests/engine.test.mjs node:test suite (42 tests, headless)
 public/               what gets served
-levels are in src/core/levels.js
+src/core/levels.generated.js  levels 4-20, written by tools/gen-levels.mjs
+levels 1-3 are hand-authored in src/core/levels.js
 ```
 
 ## The art pipeline
@@ -159,7 +187,7 @@ game only advances when you call `step()`.
 ## Tests
 
 ```bash
-npm test                    # 28 headless tests: physics, hazards, checkpoints,
+npm test                    # 42 headless tests: physics, hazards, checkpoints,
                             # jump power, power-jump kills, determinism, level linting
 npm run playtest            # bot plays all three levels end to end
 node tools/check-sprites.mjs
@@ -175,10 +203,17 @@ API is for.
 
 - Physics: gravity 1500 px/s², run 132 px/s, jump 415 px/s (2.4 tiles), coyote
   time 90 ms, jump buffer 100 ms, variable jump height on release.
-- Scoring: carrot +10, creature +50, and both pop a floating number that rises
-  for a second. Stomped snails also bank a jump charge.
+- Scoring: carrot +10, creature +50, bee +200, plus a speed bonus under par.
+  Kills and carrots pop a floating number that rises for a second. Stomped snails
+  also bank a jump charge.
+- Combos: grab or kill again within 1.5s of the last score and the payout doubles
+  (1x, 2x, 4x, 8x cap). The HUD shows the multiplier with a decaying timer bar, and
+  popups read `+40 x4`. Kills and pickups chain into the same combo.
 - Spike runs are two tiles wide: an ordinary jump cannot span one, a charged power
   jump clears it with room to spare, and a heart lets you tank through.
 - Falling in a pit costs one heart and returns you to the last checkpoint;
   losing all three hearts respawns the level.
-- Audio is synthesised with WebAudio — no sound files.
+- Audio is synthesised with WebAudio — no sound files. Blips for jumps, pickups and
+  kills; filtered-noise bursts for the snail's slime (a short wet *pfft* on the way
+  out, a fatter *splat* when it lands); and a continuous detuned-saw buzz that fades
+  in only while a bumble bee is on screen.

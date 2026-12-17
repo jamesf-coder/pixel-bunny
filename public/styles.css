@@ -18,26 +18,20 @@ html, body {
   touch-action: none;
 }
 
+/* The game owns the whole window; the canvas letterboxes itself inside it. */
 #stage {
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 12px;
+  display: grid;
+  place-items: center;
+  padding: 0;
 }
 
 #screen {
   position: relative;
-  width: min(96vw, calc((100vh - 80px) * 16 / 9), 1280px);
+  /* as big as the window allows without leaving the 16:9 frame */
+  width: min(100vw, calc(100dvh * 16 / 9));
   aspect-ratio: 16 / 9;
   background: #241b2f;
-  border-radius: 10px;
-  box-shadow:
-    0 0 0 3px #3b2d4a,
-    0 0 0 6px #241b2f,
-    0 18px 40px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
 
@@ -49,33 +43,59 @@ canvas#game {
   image-rendering: crisp-edges;
 }
 
+/* Controls hint, pinned over the bottom of the play area. */
 #hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
   margin: 0;
   font-size: 12px;
   letter-spacing: 0.04em;
-  color: #b9aecb;
+  color: rgba(185, 174, 203, 0.85);
   text-align: center;
-}
-
-#touch {
-  position: absolute;
-  inset: auto 0 0 0;
-  display: none;
-  justify-content: space-between;
-  padding: 10px 14px 14px;
   pointer-events: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  /* visible at first, then out of the way of the play area */
+  animation: hintFade 0.8s ease-in 9s forwards;
 }
 
-#touch .pad { display: flex; gap: 10px; pointer-events: auto; }
+@keyframes hintFade {
+  to { opacity: 0; }
+}
+
+/* Anchored to the window: on a phone whose screen is wider than 16:9 the
+   buttons land in the letterbox bars, clear of the play area. */
+#touch {
+  /* Buttons scale with the smaller viewport edge so landscape phones get
+     compact pads while tablets and desktop-sized touch screens get big ones. */
+  --btn: clamp(40px, 9vmin, 56px);
+  --jump: clamp(50px, 11vmin, 72px);
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 8px 8px max(10px, env(safe-area-inset-bottom));
+  pointer-events: none;
+  z-index: 10;
+}
+
+#touch .pad { display: flex; gap: 6px; align-items: flex-end; pointer-events: auto; }
+/* Jump and super-stack vertically so the right pad is only one button wide and
+   fits in the letterbox bar of a 2:1+ phone. */
+#touch .pad:last-child { flex-direction: column; align-items: center; gap: 8px; }
 
 .tbtn {
-  width: 58px;
-  height: 58px;
+  width: var(--btn);
+  height: var(--btn);
   border-radius: 14px;
   border: 2px solid rgba(247, 240, 232, 0.35);
-  background: rgba(36, 27, 47, 0.55);
+  background: rgba(36, 27, 47, 0.42);
+  opacity: 0.72;
+  transition: opacity 0.15s ease;
   color: var(--cream);
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1;
   display: grid;
   place-items: center;
@@ -83,15 +103,14 @@ canvas#game {
   touch-action: none;
 }
 
-.tbtn.active { background: rgba(255, 182, 201, 0.35); border-color: var(--pink); }
-.tbtn.jump { width: 72px; height: 72px; border-radius: 50%; }
+.tbtn.active { background: rgba(255, 182, 201, 0.35); border-color: var(--pink); opacity: 1; }
+.tbtn.jump { width: var(--jump); height: var(--jump); border-radius: 50%; font-size: 22px; }
 .tbtn.super {
-  width: 58px;
-  height: 58px;
+  width: var(--btn);
+  height: var(--btn);
   border-radius: 50%;
   border-color: rgba(255, 209, 102, 0.55);
   color: var(--yellow, #ffd166);
-  align-self: flex-end;
 }
 
 @media (hover: none) and (pointer: coarse) {

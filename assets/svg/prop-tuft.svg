@@ -1,18 +1,46 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="24" viewBox="0 0 48 24" data-cell="24" data-fps="1">
-  <g stroke="#2f8f5b" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M2 24 q1 -8 4 -11 M6 24 q0 -7 3 -9 M10 24 q1 -6 3 -8" fill="none"/>
-    <path d="M4 13 q-1 -6 3 -7 q3 1 2 7z" fill="#b6ecab"/>
+  <!-- frame 0: plain grass tufts -->
+  <g stroke="#2f8f5b" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <path d="M3 24 q1 -8 4 -11 M7 24 q0 -7 3 -9 M11 24 q1 -6 3 -8"/>
+    <path d="M5 14 q-1 -6 3 -7 q3 1 2 7z" fill="#b6ecab"/>
   </g>
-  <g stroke="#2f8f5b" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M32 24 q1 -8 4 -11 M36 24 q0 -7 3 -9 M40 24 q1 -6 3 -8" fill="none"/>
-    <path d="M34 13 q-1 -6 3 -7 q3 1 2 7z" fill="#b6ecab"/>
-  </g>
-  <g stroke="#241b2f" stroke-width="0.8" stroke-linejoin="round">
-    <circle cx="20" cy="14" r="3.6" fill="#ffb6c9"/>
-    <g fill="#ffd166" stroke="none">
-      <circle cx="20" cy="14" r="1.6"/>
+
+  <!-- frame 1: tufts plus two flowers. Petals are plotted one pixel at a time so
+       they stay separate at 1x, and each stem runs down to the ground. -->
+  <g transform="translate(24,0)">
+    <!-- grass behind the flowers -->
+    <g stroke="#2f8f5b" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path d="M2.5 24 q1 -7 3 -9 M5 24 q0 -6 2.4 -8"/>
+      <path d="M19.5 24 q1 -6 2.6 -8 M21.6 24 q0 -5 2 -7"/>
     </g>
-    <circle cx="28.6" cy="10" r="2.6" fill="#b18cf0"/>
-    <circle cx="28.6" cy="10" r="1" fill="#ffd166" stroke="none"/>
+
+    <!-- stems, drawn first so the petals sit on top -->
+    <rect x="7" y="9" width="1" height="15" fill="#2f8f5b"/>
+    <rect x="15" y="6" width="1" height="18" fill="#2f8f5b"/>
+    <!-- leaves -->
+    <rect x="8" y="16" width="3" height="1" fill="#63c76a"/>
+    <rect x="8" y="17" width="2" height="1" fill="#63c76a"/>
+    <rect x="12" y="13" width="3" height="1" fill="#63c76a"/>
+    <rect x="13" y="14" width="2" height="1" fill="#63c76a"/>
+
+    <!-- pink flower: 4 petals around a yellow centre -->
+    <g fill="#ffb6c9">
+      <rect x="7" y="6" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/>
+      <rect x="5" y="7" width="1" height="1"/><rect x="9" y="7" width="1" height="1"/>
+      <rect x="6" y="6" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/>
+      <rect x="6" y="8" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/>
+      <rect x="6" y="7" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/>
+    </g>
+    <rect x="7" y="7" width="1" height="1" fill="#ffd166"/>
+
+    <!-- purple flower, taller -->
+    <g fill="#b18cf0">
+      <rect x="15" y="3" width="1" height="1"/><rect x="15" y="5" width="1" height="1"/>
+      <rect x="13" y="4" width="1" height="1"/><rect x="17" y="4" width="1" height="1"/>
+      <rect x="14" y="3" width="1" height="1"/><rect x="16" y="3" width="1" height="1"/>
+      <rect x="14" y="5" width="1" height="1"/><rect x="16" y="5" width="1" height="1"/>
+      <rect x="14" y="4" width="1" height="1"/><rect x="16" y="4" width="1" height="1"/>
+    </g>
+    <rect x="15" y="4" width="1" height="1" fill="#ffd166"/>
   </g>
 </svg>

@@ -19,6 +19,21 @@ export const JUMP_POWER_MAX = 3;
 export const POWER_JUMP_VELOCITY = -640; // same launch as a spring pad
 export const SCORE_STOMP = 50;
 export const SCORE_CARROT = 10;
+export const SCORE_BEE = 200;            // bees are hard to hit: pay well
+export const TIME_BONUS_PER_SECOND = 10; // points kept for each second under par
+// Combo: each scoring event inside the window doubles the multiplier, capped.
+export const COMBO_WINDOW = 1.5;   // seconds to chain another pickup or kill
+export const COMBO_MAX = 8;        // 1x, 2x, 4x, 8x
+
+// Snail slime: a lobbed blob on a parabola. It has its own gravity, ignores
+// terrain entirely, and only ever collides with the player.
+export const SLIME_SPEED = 160;     // nominal horizontal speed: half the old pace
+export const SLIME_GRAVITY = 220;   // gentle, so the slow lob still arcs
+export const SLIME_LIFE = 3.4;      // seconds before it fizzles
+export const SPLAT_LIFE = 0.38;     // how long a landed splat stays on screen
+export const SLIME_COOLDOWN = 3.0;  // seconds between a snail's shots
+export const SLIME_RANGE = 18;      // tiles it will shoot across
+export const PLAYER_LIVES = 3;     // deaths before the level is failed
 export const STOMP_BOUNCE_HELD = -390;
 export const SPRING_VELOCITY = -640;
 export const PLAYER_W = 14;
