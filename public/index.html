@@ -20,6 +20,18 @@
   <main id="stage">
     <div id="screen">
       <canvas id="game" width="480" height="270" aria-label="Bunny Run game"></canvas>
+      <!-- Shown when a run ends: the player can put their name on the board. -->
+      <form id="nameEntry" hidden autocomplete="off">
+        <h2>ADD YOUR NAME TO THE TOP SCORES</h2>
+        <div class="row">
+          <input id="nameInput" name="name" maxlength="12" placeholder="NAME"
+                 inputmode="text" autocapitalize="characters" autocomplete="off"
+                 spellcheck="false" enterkeyhint="done" aria-label="Your name">
+          <button id="nameSave" type="submit">SAVE</button>
+        </div>
+        <p id="nameError" role="alert"></p>
+        <button id="nameSkip" type="button">NO THANKS</button>
+      </form>
     </div>
     <!-- Touch controls live over the window, not over the 16:9 canvas, so on a
          tall phone they sit in the letterbox bars instead of the play area. -->

@@ -495,6 +495,50 @@ export class Renderer {
     drawText(this.ctx, str, Math.round(x), y, opts);
   }
 
+  centerTextAt(str, cx, y, opts = {}) {
+    const scale = opts.scale || 1;
+    drawText(this.ctx, str, Math.round(cx - textWidth(str, scale) / 2), y, opts);
+  }
+
+  // Title-screen leaderboard panel. `opts.highlight` is the entry the player
+  // just posted; its row glows for a few seconds after the run ends.
+  drawLeaderboard(entries, opts = {}) {
+    const ctx = this.ctx;
+    const x = opts.x ?? 272;
+    const y = opts.y ?? 50;
+    const w = opts.w ?? 196;
+    const h = opts.h ?? 170;
+    const rows = opts.rows ?? 8;
+    ctx.fillStyle = 'rgba(36, 27, 47, 0.62)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(247, 240, 232, 0.3)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    drawText(ctx, 'TOP SCORES', Math.round(x + (w - textWidth('TOP SCORES')) / 2), y + 10, { color: '#ffd166' });
+    if (!entries || !entries.length) {
+      const a = 'NO SCORES YET';
+      const b = 'BE THE FIRST!';
+      drawText(ctx, a, Math.round(x + (w - textWidth(a)) / 2), y + 70, { color: '#b6ecab' });
+      drawText(ctx, b, Math.round(x + (w - textWidth(b)) / 2), y + 86, { color: '#ded6e8' });
+      return;
+    }
+    const hl = opts.highlight;
+    const flash = hl && opts.now !== undefined && opts.now - hl.t0 < 8;
+    for (let i = 0; i < Math.min(rows, entries.length); i++) {
+      const e = entries[i];
+      const ry = y + 32 + i * 16;
+      const lit = flash && e.name.toLowerCase() === String(hl.name).toLowerCase() && e.score === hl.score;
+      if (lit) {
+        ctx.fillStyle = 'rgba(255, 209, 102, 0.22)';
+        ctx.fillRect(x + 4, ry - 3, w - 8, 13);
+      }
+      drawText(ctx, String(i + 1), x + 8, ry, { color: lit ? '#ffd166' : '#b18cf0' });
+      drawText(ctx, e.name, x + 22, ry, { color: lit ? '#ffffff' : '#f7f0e8' });
+      const sc = String(e.score);
+      drawText(ctx, sc, x + w - 8 - textWidth(sc), ry, { color: lit ? '#ffd166' : '#ded6e8' });
+    }
+  }
+
   overlay(kind, data = {}) {
     const ctx = this.ctx;
     if (kind === 'paused') {
@@ -526,17 +570,25 @@ export class Renderer {
     }
     if (kind === 'title') {
       this.dim(0.22);
+      // left column: the logo, the bunny and the controls
+      const left = 132;
       const bunny = this.sprite('rabbit-idle');
-      const scale = 4;
+      const scale = 3;
       const bob = Math.sin(data.t * 2) * 2;
       this.drawSprite('rabbit-idle', Math.floor(data.t * 3) % bunny.frames,
-        (VIEW.w - bunny.cell[0] * scale) / 2, 54 + bob, { scale });
-      this.centerText('PIXEL BUNNY', 18, { scale: 3, color: '#ffffff' });
-      this.centerText('A VERY CUTE SIDE SCROLLER', 46, { color: '#ffd166' });
-      if (Math.floor(data.t * 2) % 2 === 0) this.centerText('PRESS SPACE TO START', 152, { color: '#ffffff' });
-      this.centerText('ARROWS / A D TO MOVE   SPACE TO HOP', 178, { color: '#ded6e8' });
-      this.centerText('X OR SHIFT: SUPER JUMP (SPENDS A CHARGE)', 190, { color: '#ffd166' });
-      this.centerText('P PAUSE   R RESTART   M MUTE', 202, { color: '#ded6e8' });
+        Math.round(left - (bunny.cell[0] * scale) / 2), 64 + bob, { scale });
+      this.centerTextAt('PIXEL BUNNY', left, 16, { scale: 3, color: '#ffffff' });
+      this.centerTextAt('A VERY CUTE SIDE SCROLLER', left, 44, { color: '#ffd166' });
+      if (Math.floor(data.t * 2) % 2 === 0) this.centerTextAt('PRESS SPACE TO START', left, 152, { color: '#ffffff' });
+      this.centerTextAt('ARROWS / A D TO MOVE   SPACE TO HOP', left, 178, { color: '#ded6e8' });
+      this.centerTextAt('X OR SHIFT: SUPER JUMP', left, 190, { color: '#ffd166' });
+      this.centerTextAt('P PAUSE   R RESTART   M MUTE', left, 202, { color: '#ded6e8' });
+      this.centerTextAt('TAP JUMP ON A PHONE', left, 214, { color: '#8f84a6' });
+      // right column: the leaderboard, always on the front page
+      this.drawLeaderboard(data.board || [], {
+        x: 272, y: 50, w: 196, h: 170,
+        highlight: data.highlight, now: data.t,
+      });
       return;
     }
     if (kind === 'dead') {
@@ -544,9 +596,15 @@ export class Renderer {
     }
     if (kind === 'gameover') {
       this.dim(0.68, '#241b2f');
-      this.centerText('GAME OVER', 92, { scale: 3, color: '#d94f5c' });
-      this.centerText(`LEVEL ${data.level}   SCORE ${data.score}`, 132, { color: '#ded6e8' });
-      this.centerText('PRESS SPACE TO RETURN TO THE TITLE', 162, { color: '#b6ecab' });
+      if (data.form) {
+        // the name-entry panel sits in the middle; keep the card above it
+        this.centerText('GAME OVER', 22, { scale: 3, color: '#d94f5c' });
+        this.centerText(`LEVEL ${data.level}   SCORE ${data.score}`, 60, { color: '#ded6e8' });
+      } else {
+        this.centerText('GAME OVER', 92, { scale: 3, color: '#d94f5c' });
+        this.centerText(`LEVEL ${data.level}   SCORE ${data.score}`, 132, { color: '#ded6e8' });
+        this.centerText('PRESS SPACE TO RETURN TO THE TITLE', 162, { color: '#b6ecab' });
+      }
     }
   }
 }

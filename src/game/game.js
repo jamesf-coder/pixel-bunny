@@ -4,6 +4,7 @@ import { LEVELS, getLevel } from '../core/levels.js';
 import { Renderer } from './render.js';
 import { Weather } from './weather.js';
 import { installTestApi } from '../test/api.js';
+import { Leaderboard, validateName, loadLastName, saveLastName } from '../core/leaderboard.js';
 
 const KEYMAP = {
   ArrowLeft: 'left', KeyA: 'left',
@@ -34,7 +35,67 @@ export class Game {
     this.touch = { left: false, right: false, jump: false };
     this.floaters = [];
     this.weather = null;
+    this.board = Leaderboard.load();
+    this.touchDevice = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
+    this.lastName = loadLastName();
+    this.nameEntry = null;
+    this.highlight = null;
     this.bindInput();
+    this.bindNameEntry();
+  }
+
+  // -------------------------------------------------------------- name entry --
+  // Shown when a run ends (all lives lost, or all twenty levels cleared).
+  bindNameEntry() {
+    const form = document.getElementById('nameEntry');
+    if (!form) return;
+    this.nameForm = form;
+    this.nameInput = document.getElementById('nameInput');
+    this.nameError = document.getElementById('nameError');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.submitName();
+    });
+    const skip = document.getElementById('nameSkip');
+    if (skip) skip.addEventListener('click', () => this.hideNameEntry());
+    this.nameInput.addEventListener('input', () => { this.nameError.textContent = ''; });
+  }
+
+  openNameEntry(score) {
+    if (!this.nameForm || !(score > 0)) return;
+    this.nameEntry = { score };
+    this.nameError.textContent = '';
+    this.nameInput.value = this.lastName || '';
+    this.nameForm.hidden = false;
+    // phones only raise the keyboard on a tap, so don't insist on focus on touch
+    if (!this.touchDevice) {
+      try { this.nameInput.focus({ preventScroll: true }); } catch { /* older browsers */ }
+      this.nameInput.select();
+    }
+  }
+
+  hideNameEntry() {
+    this.nameEntry = null;
+    if (this.nameForm) this.nameForm.hidden = true;
+    if (this.nameInput) this.nameInput.blur();
+  }
+
+  submitName() {
+    if (!this.nameEntry || !this.nameInput) return;
+    const check = validateName(this.nameInput.value);
+    if (!check.ok) {
+      this.nameError.textContent = check.error;
+      return;
+    }
+    const { name } = check;
+    const { score } = this.nameEntry;
+    this.board.add({ name, score, level: this.levelIndex + 1, date: Date.now() });
+    this.board.save();
+    this.lastName = name;
+    saveLastName(name);
+    this.highlight = { name, score, t0: this.time };
+    this.hideNameEntry();
+    this.toTitle();
   }
 
   // ------------------------------------------------------------------ audio --
@@ -191,7 +252,11 @@ export class Game {
       this.sfx('cleared');
       this.onLevelCleared();
     }
-    if (ev.type === 'gameover') this.sfx('death');
+    if (ev.type === 'gameover') {
+      this.sfx('death');
+      const runScore = this.totals.score + (this.world ? this.world.score : 0);
+      if (runScore > 0) this.openNameEntry(runScore);
+    }
   }
 
   addFloater(text, x, y, color) {
@@ -205,6 +270,10 @@ export class Game {
   // ------------------------------------------------------------------ input --
   bindInput() {
     this.onKeyDown = (e) => {
+      // typing a name (or any other form field) must not reach the game keys
+      const el = e.target;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+      if (this.nameEntry) return; // the name-entry panel is modal
       const btn = KEYMAP[e.code];
       if (btn) {
         e.preventDefault();
@@ -267,6 +336,7 @@ export class Game {
   }
 
   advanceFromMenu() {
+    if (this.nameEntry) return;
     if (this.world && this.world.status === 'gameover') { this.toTitle(); return; }
     if (this.state === 'title') this.startRun();
     else if (this.state === 'clear') this.nextLevel();
@@ -302,7 +372,7 @@ export class Game {
   }
 
   restartLevel() {
-    if (this.state === 'title') return;
+    if (this.state === 'title' || this.nameEntry) return;
     if (this.state === 'victory') { this.startRun(); return; }
     if (this.world && this.world.status === 'gameover') { this.toTitle(); return; }
     this.loadLevel(this.levelIndex);
@@ -310,6 +380,7 @@ export class Game {
 
   // Losing the last life ends the run: back to the title screen.
   toTitle() {
+    if (this.nameEntry) this.hideNameEntry();
     this.state = 'title';
     this.world = null;
     this.floaters = [];
@@ -334,6 +405,7 @@ export class Game {
       this.loadLevel(this.levelIndex + 1);
     } else {
       this.state = 'victory';
+      if (this.totals.score > 0) this.openNameEntry(this.totals.score);
     }
   }
 
@@ -461,7 +533,8 @@ export class Game {
     ctx.imageSmoothingEnabled = false;
     if (this.state === 'title' || !this.world) {
       this.renderer.background({ camera: { x: 0, y: 0 }, level: this.levels[0] });
-      this.renderer.overlay('title', { t: this.time });
+      if (this.highlight && this.time - this.highlight.t0 > 8) this.highlight = null;
+      this.renderer.overlay('title', { t: this.time, board: this.board.entries, highlight: this.highlight });
       return;
     }
     this.renderer.drawWorld(this.world, this.fx);
@@ -469,7 +542,11 @@ export class Game {
     if (this.weather) this.weather.draw(this.renderer.ctx);
     if (this.world.status === 'dead') this.renderer.overlay('dead');
     if (this.world.status === 'gameover') {
-      this.renderer.overlay('gameover', { level: this.levelIndex + 1, score: this.world.score });
+      this.renderer.overlay('gameover', {
+        level: this.levelIndex + 1,
+        score: this.totals.score + this.world.score,
+        form: !!this.nameEntry,
+      });
     }
     this.renderer.drawHud(this.world, {
       levelIndex: this.levelIndex,

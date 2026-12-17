@@ -154,6 +154,27 @@ at most 2 tiles tall** and gaps at most 3 tiles wide, hazards never sit inside a
 ledge, and **spike runs are one tile wide** — a two-tile run leaves under 10px of
 horizontal margin from a standing start, which reads as impossible.
 
+## Leaderboard
+
+The front page always carries a **TOP SCORES** panel beside the logo. When a run
+ends — all lives lost, or all twenty levels cleared — a name-entry form pops over
+the game-over card; saving a name puts that run on the board (one row per name,
+their best score; top 10 kept) and returns to the title with the new row lit for
+a few seconds. **NO THANKS** skips it and leaves the normal game-over card.
+
+Names are cleaned (`[A-Za-z0-9 ._-]`, 2–12 chars, at least one letter) and passed
+through a profanity filter in `src/core/leaderboard.js`: leet and accents are
+folded (`sh1t` → `shit`), repeated letters are squeezed (`fuuuck` → `fuck`), and
+the word list has two tiers so innocent names still pass — `ass`/`hell`/`spic`
+only block as a whole word (Cassie, Michelle, Spice are fine) while `fuck`,
+`bitch`, `asshole` and friends block anywhere.
+
+**The board is local for now** (`localStorage`, key `pixel-bunny:leaderboard`).
+The module is pure and DOM-free so the same validation and ranking can run
+server-side once the global board exists: a Cloudflare Pages Function with KV or
+D1 behind `/api/leaderboard`, with the name filter re-run there (the client one
+is only a convenience).
+
 ## Test API
 
 The whole simulation is DOM-free and deterministic (fixed 1/60 step), so the
@@ -180,6 +201,10 @@ t.tileAt(tx, ty) / t.isSolid(tx, ty)
 t.killCreatures()
 t.pause() / t.resume()
 t.render(); t.screenshot()     // PNG data URL of the canvas
+
+t.board()                      // [{name, score, level, date}] best first
+t.nameEntry()                  // {open, score} while the name form is up
+t.submitName('Maya'); t.skipName()
 ```
 
 A complete example — verify a stomp without touching the rendering:

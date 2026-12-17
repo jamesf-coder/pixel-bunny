@@ -84,6 +84,12 @@ export function installTestApi(game) {
     killCreatures: () => (game.world ? game.world.killCreatures() : 0),
     reset: () => { game.loadLevel(game.levelIndex); return snap(); },
 
+    // ---- leaderboard (debug only: the API is gated in production) ----
+    board: () => game.board.entries.map((e) => ({ ...e })),
+    nameEntry: () => (game.nameEntry ? { open: true, score: game.nameEntry.score } : { open: false }),
+    submitName: (value) => { if (game.nameInput) game.nameInput.value = value; game.submitName(); return snap(); },
+    skipName: () => { game.hideNameEntry(); return snap(); },
+
     // ---- rendering ----
     render: () => { game.render(); return true; },
     screenshot: () => game.canvas.toDataURL('image/png'),

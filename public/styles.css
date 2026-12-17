@@ -116,3 +116,90 @@ canvas#game {
   #touch { display: flex; }
   #hint { display: none; }
 }
+
+/* Name entry shown over the game-over card. */
+#nameEntry {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  transform: translate(-50%, -50%);
+  width: min(320px, 84%);
+  margin: 0;
+  padding: 12px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: rgba(36, 27, 47, 0.94);
+  border: 2px solid rgba(247, 240, 232, 0.4);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  z-index: 5;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+#nameEntry[hidden] { display: none; }
+
+#nameEntry h2 {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: #ffd166;
+}
+
+#nameEntry .row { display: flex; gap: 8px; }
+
+#nameInput {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 9px;
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cream);
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(247, 240, 232, 0.35);
+  border-radius: 8px;
+}
+
+#nameInput:focus { outline: 2px solid #ffd166; outline-offset: 1px; }
+#nameInput::placeholder { color: rgba(247, 240, 232, 0.35); }
+
+#nameSave, #nameSkip {
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  border-radius: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#nameSave {
+  padding: 7px 12px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #ffd166;
+  border: 2px solid #ffd166;
+}
+
+#nameSave:active { background: #ffb6c9; border-color: #ffb6c9; }
+
+#nameSkip {
+  align-self: center;
+  padding: 4px 10px;
+  font-size: 11px;
+  color: rgba(222, 214, 232, 0.75);
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+}
+
+#nameError {
+  margin: 0;
+  min-height: 14px;
+  font-size: 11px;
+  text-align: center;
+  color: #ff9fb0;
+}
