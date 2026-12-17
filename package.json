@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "Cute 2D pixel-art side-scroller starring a white rabbit",
   "main": "index.js",
+  "homepage": "https://pixel-bunny.fun",
   "directories": {
     "test": "tests"
   },
@@ -19,6 +20,9 @@
   },
   "keywords": [],
   "type": "module",
+  "engines": {
+    "node": ">=18.17"
+  },
   "dependencies": {
     "sharp": "^0.35.6"
   }

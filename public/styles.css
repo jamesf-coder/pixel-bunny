@@ -99,7 +99,6 @@ canvas#game {
   line-height: 1;
   display: grid;
   place-items: center;
-  backdrop-filter: blur(2px);
   touch-action: none;
 }
 

@@ -537,7 +537,6 @@ export class Renderer {
       this.centerText('ARROWS / A D TO MOVE   SPACE TO HOP', 178, { color: '#ded6e8' });
       this.centerText('X OR SHIFT: SUPER JUMP (SPENDS A CHARGE)', 190, { color: '#ffd166' });
       this.centerText('P PAUSE   R RESTART   M MUTE', 202, { color: '#ded6e8' });
-      this.centerText('TEST API: WINDOW.BUNNYTEST', 218, { color: '#b18cf0' });
       return;
     }
     if (kind === 'dead') {

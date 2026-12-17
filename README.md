@@ -19,9 +19,18 @@ npm run build        # SVG -> pixel-art PNGs + manifest, copies src/ into public
 npm run serve        # http://localhost:8099
 ```
 
+Deployment (Cloudflare Pages, `pixel-bunny.fun`): the repo commits `public/`
+without `public/src/` or `public/assets/sprites/`, so the build must run at deploy
+time. Pages build command `npm run build`, output directory `public`, root `/`,
+`NODE_VERSION=22` (sharp needs ≥18.17). On push to `main` it rebuilds and deploys.
+
 `npm run dev` does both in one go.
 
 Controls: **←/→ or A/D** move, **Space/W/↑/Z** hop, **P** pause, **R** restart,
+Sound starts from the first key or tap; the audio context is also resumed on any
+gesture or when the tab becomes visible again, so it wakes up after iOS Safari
+suspends it.
+
 **M** mute. On touch devices on-screen buttons appear: the left pad moves, ▲ hops and
 ✦ spends a banked charge. In landscape the 16:9 stage fills the full height of the
 screen and the pads sit in the bottom corners (in the letterbox bars on a 2:1+
@@ -148,7 +157,9 @@ horizontal margin from a standing start, which reads as impossible.
 ## Test API
 
 The whole simulation is DOM-free and deterministic (fixed 1/60 step), so the
-browser exposes a synchronous driver on `window.BunnyTest`:
+browser exposes a synchronous driver on `window.BunnyTest`. It only installs on
+a local dev host (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`, `file:`) or when
+the page is opened with `?debug` — on the public site `BunnyTest` is undefined:
 
 ```js
 const t = window.BunnyTest;

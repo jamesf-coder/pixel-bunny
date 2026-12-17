@@ -38,6 +38,18 @@ export class Game {
   }
 
   // ------------------------------------------------------------------ audio --
+  // Safari (iOS) hands back a suspended AudioContext and only lets a real user
+  // gesture resume it; Chrome is already running, where resume() is a no-op.
+  resumeAudio() {
+    if (!this.audio) return;
+    const ctx = this.audio.ctx;
+    if (ctx.state === 'running') return;
+    try {
+      const p = ctx.resume();
+      if (p && typeof p.then === 'function') p.then(() => {}, () => {});
+    } catch { /* never let audio trouble break the game */ }
+  }
+
   initAudio() {
     if (this.audio || typeof AudioContext === 'undefined') return;
     const ctx = new AudioContext();
@@ -72,6 +84,7 @@ export class Game {
     lfo.start();
 
     this.audio = { ctx, gain, buzz: { out: buzzOut, a: buzzA, b: buzzB } };
+    this.resumeAudio();
   }
 
   // 0 = silent, 1 = buzzing right next to the player
@@ -196,6 +209,7 @@ export class Game {
       if (btn) {
         e.preventDefault();
         this.initAudio();
+        this.resumeAudio();
         if (this.world) this.world.press(btn);
       }
       if (e.code === 'Space' || e.code === 'Enter') {
@@ -215,11 +229,21 @@ export class Game {
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', () => { if (this.world) this.world.releaseAll(); });
 
+    // Any gesture or return to the tab gets audio running again after Safari
+    // suspends it (tab switch, phone call, silent switch toggled).
+    const unlock = () => this.resumeAudio();
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('touchstart', unlock, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') this.resumeAudio();
+    });
+
     const bindTouch = (el, btn) => {
       if (!el) return;
       const down = (e) => {
         e.preventDefault();
         this.initAudio();
+        this.resumeAudio();
         this.touch[btn] = true;
         if (this.world) this.world.press(btn);
         if (btn === 'jump') { this.advanceFromMenu(); }
@@ -476,21 +500,28 @@ export class Game {
 }
 
 export async function boot(canvas) {
-  const res = await fetch('assets/sprites/manifest.json');
+  // Always revalidate the manifest, and stamp the sprite URLs with the build it
+  // came from: a browser holding an old PNG can then never be paired with a
+  // newer manifest, so frame counts can't drift after a deploy.
+  const res = await fetch('assets/sprites/manifest.json', { cache: 'no-store' });
   if (!res.ok) throw new Error('sprite manifest missing — run `npm run build`');
   const manifest = await res.json();
+  const stamp = encodeURIComponent(manifest.generatedAt || '0');
 
   const sprites = {};
   await Promise.all(Object.entries(manifest.sprites).map(([name, s]) => new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => { sprites[name] = { ...s, image: img }; resolve(); };
     img.onerror = () => reject(new Error(`failed to load ${s.file}`));
-    img.src = s.file;
+    img.src = `${s.file}?v=${stamp}`;
   })));
 
   const assets = { manifest, sprites };
   const game = new Game(canvas, assets);
-  installTestApi(game);
+  // The test API can teleport, spawn creatures, grant power and hurt the player,
+  // so it stays off the public site: local dev servers or `?debug` only.
+  const localHost = /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(location.hostname) || location.protocol === 'file:';
+  if (localHost || new URLSearchParams(location.search).has('debug')) installTestApi(game);
   game.start();
   return game;
 }
