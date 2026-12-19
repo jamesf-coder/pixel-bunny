@@ -24,6 +24,11 @@ without `public/src/` or `public/assets/sprites/`, so the build must run at depl
 time. Pages build command `npm run build`, output directory `public`, root `/`,
 `NODE_VERSION=22` (sharp needs ≥18.17). On push to `main` it rebuilds and deploys.
 
+The leaderboard needs one dashboard step, done once: create a Workers KV namespace
+and add it to the Pages project under Settings → Bindings as a KV namespace named
+`LEADERBOARD` (Production; add the same to Preview if you use preview URLs).
+`functions/` is picked up automatically from the repo root.
+
 `npm run dev` does both in one go.
 
 Controls: **←/→ or A/D** move, **Space/W/↑/Z** hop, **P** pause, **R** restart,
@@ -169,11 +174,25 @@ the word list has two tiers so innocent names still pass — `ass`/`hell`/`spic`
 only block as a whole word (Cassie, Michelle, Spice are fine) while `fuck`,
 `bitch`, `asshole` and friends block anywhere.
 
-**The board is local for now** (`localStorage`, key `pixel-bunny:leaderboard`).
-The module is pure and DOM-free so the same validation and ranking can run
-server-side once the global board exists: a Cloudflare Pages Function with KV or
-D1 behind `/api/leaderboard`, with the name filter re-run there (the client one
-is only a convenience).
+**Storage:** the board is global via a Cloudflare Pages Function,
+`functions/api/leaderboard.js` (routes `/api/leaderboard`), backed by a Workers KV
+namespace bound to the Pages project as `LEADERBOARD`. One KV key holds the ranked
+top list; the same name cleaning, profanity filter and ranking from
+`src/core/leaderboard.js` are re-run on the server because the client check is
+only a convenience. No npm packages are involved — the binding arrives as `env`
+and Request/Response are Workers globals.
+
+- `GET /api/leaderboard` → `{ entries: [...] }`
+- `POST /api/leaderboard` `{ name, score, level }` → `{ ok, rank, entries }`
+  (validates name / score 1..100000 / level 1..20, throttles to 8 posts per IP
+  per minute, server timestamps the entry)
+
+The page fetches the board on boot and shows **GLOBAL** under the panel heading;
+when the API isn't there (plain static server, offline, preview without the
+binding) it quietly keeps the per-browser `localStorage` board and says
+**THIS DEVICE** instead, and a score saved offline stays local. `npm run serve`
+mounts the real handler against a JSON-file KV (`build/debug/kv.json`) so the
+whole thing works without wrangler.
 
 ## Test API
 

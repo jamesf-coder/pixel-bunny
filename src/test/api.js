@@ -87,6 +87,7 @@ export function installTestApi(game) {
     // ---- leaderboard (debug only: the API is gated in production) ----
     board: () => game.board.entries.map((e) => ({ ...e })),
     nameEntry: () => (game.nameEntry ? { open: true, score: game.nameEntry.score } : { open: false }),
+    boardSource: () => game.boardSource,
     submitName: (value) => { if (game.nameInput) game.nameInput.value = value; game.submitName(); return snap(); },
     skipName: () => { game.hideNameEntry(); return snap(); },
 

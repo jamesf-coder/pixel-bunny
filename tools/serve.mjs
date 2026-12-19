@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Zero-dependency static file server for local play.
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '../public');
@@ -20,9 +20,54 @@ const MIME = {
   '.woff2': 'font/woff2',
 };
 
+// ---- dev stand-in for the Cloudflare Pages Function + KV binding ------------
+// Lets `npm run serve` exercise the real /api/leaderboard handler locally: the
+// KV namespace is a JSON file under build/debug (gitignored).
+const KV_FILE = path.resolve(import.meta.dirname, '../build/debug/kv.json');
+let apiModule = null;
+
+async function devKv() {
+  const readAll = async () => {
+    try { return JSON.parse(await readFile(KV_FILE, 'utf8')); } catch { return {}; }
+  };
+  return {
+    async get(key) {
+      const all = await readAll();
+      return Object.prototype.hasOwnProperty.call(all, key) ? all[key] : null;
+    },
+    async put(key, value) {
+      const all = await readAll();
+      all[key] = String(value);
+      await mkdir(path.dirname(KV_FILE), { recursive: true });
+      await writeFile(KV_FILE, JSON.stringify(all, null, 2));
+    },
+  };
+}
+
+async function handleApi(req, res) {
+  apiModule = apiModule || await import('../functions/api/leaderboard.js');
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  const request = new Request('http://localhost/api/leaderboard', {
+    method: req.method,
+    headers: {
+      'content-type': req.headers['content-type'] || '',
+      'cf-connecting-ip': 'local',
+    },
+    body: req.method === 'GET' || req.method === 'HEAD' ? undefined : Buffer.concat(chunks),
+  });
+  const env = { LEADERBOARD: await devKv() };
+  const out = req.method === 'POST'
+    ? await apiModule.onRequestPost({ request, env })
+    : await apiModule.onRequestGet({ request, env });
+  res.writeHead(out.status, Object.fromEntries(out.headers));
+  res.end(await out.text());
+}
+
 const server = createServer(async (req, res) => {
   try {
     const url = decodeURIComponent((req.url || '/').split('?')[0]);
+    if (url === '/api/leaderboard') { await handleApi(req, res); return; }
     let filePath = path.join(ROOT, url === '/' ? 'index.html' : url);
     if (!filePath.startsWith(ROOT)) { res.writeHead(403).end('forbidden'); return; }
     const info = await stat(filePath).catch(() => null);

@@ -514,19 +514,21 @@ export class Renderer {
     ctx.strokeStyle = 'rgba(247, 240, 232, 0.3)';
     ctx.lineWidth = 1;
     ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-    drawText(ctx, 'TOP SCORES', Math.round(x + (w - textWidth('TOP SCORES')) / 2), y + 10, { color: '#ffd166' });
+    drawText(ctx, 'TOP SCORES', Math.round(x + (w - textWidth('TOP SCORES')) / 2), y + 8, { color: '#ffd166' });
+    const sub = opts.source === 'global' ? 'GLOBAL' : 'THIS DEVICE';
+    drawText(ctx, sub, Math.round(x + (w - textWidth(sub)) / 2), y + 21, { color: '#8f84a6' });
     if (!entries || !entries.length) {
       const a = 'NO SCORES YET';
       const b = 'BE THE FIRST!';
-      drawText(ctx, a, Math.round(x + (w - textWidth(a)) / 2), y + 70, { color: '#b6ecab' });
-      drawText(ctx, b, Math.round(x + (w - textWidth(b)) / 2), y + 86, { color: '#ded6e8' });
+      drawText(ctx, a, Math.round(x + (w - textWidth(a)) / 2), y + 78, { color: '#b6ecab' });
+      drawText(ctx, b, Math.round(x + (w - textWidth(b)) / 2), y + 94, { color: '#ded6e8' });
       return;
     }
     const hl = opts.highlight;
     const flash = hl && opts.now !== undefined && opts.now - hl.t0 < 8;
     for (let i = 0; i < Math.min(rows, entries.length); i++) {
       const e = entries[i];
-      const ry = y + 32 + i * 16;
+      const ry = y + 40 + i * 15;
       const lit = flash && e.name.toLowerCase() === String(hl.name).toLowerCase() && e.score === hl.score;
       if (lit) {
         ctx.fillStyle = 'rgba(255, 209, 102, 0.22)';
@@ -587,7 +589,9 @@ export class Renderer {
       // right column: the leaderboard, always on the front page
       this.drawLeaderboard(data.board || [], {
         x: 272, y: 50, w: 196, h: 170,
-        highlight: data.highlight, now: data.t,
+        source: data.boardSource,
+        highlight: data.highlight,
+        now: data.t,
       });
       return;
     }

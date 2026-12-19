@@ -36,12 +36,45 @@ export class Game {
     this.floaters = [];
     this.weather = null;
     this.board = Leaderboard.load();
+    this.boardSource = 'local'; // becomes 'global' when /api/leaderboard answers
     this.touchDevice = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
     this.lastName = loadLastName();
     this.nameEntry = null;
     this.highlight = null;
     this.bindInput();
     this.bindNameEntry();
+  }
+
+  // ------------------------------------------------------------- global board --
+  // The global board is a Cloudflare Pages Function at /api/leaderboard. On a
+  // plain static server (or offline) the request fails and we stay on the local
+  // board in localStorage, quietly.
+  async loadBoard() {
+    try {
+      const res = await fetch('api/leaderboard', { cache: 'no-store' });
+      if (!res.ok) throw new Error(`http ${res.status}`);
+      const data = await res.json();
+      if (!Array.isArray(data.entries)) throw new Error('bad payload');
+      this.board = new Leaderboard(data.entries);
+      this.boardSource = 'global';
+    } catch {
+      this.boardSource = 'local';
+    }
+  }
+
+  async postScore(entry) {
+    try {
+      const res = await fetch('api/leaderboard', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: entry.name, score: entry.score, level: entry.level }),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.entries)) this.board = new Leaderboard(data.entries);
+    } catch {
+      /* offline: the local board already holds the entry */
+    }
   }
 
   // -------------------------------------------------------------- name entry --
@@ -89,13 +122,15 @@ export class Game {
     }
     const { name } = check;
     const { score } = this.nameEntry;
-    this.board.add({ name, score, level: this.levelIndex + 1, date: Date.now() });
+    const level = this.levelIndex + 1;
+    this.board.add({ name, score, level, date: Date.now() });
     this.board.save();
     this.lastName = name;
     saveLastName(name);
     this.highlight = { name, score, t0: this.time };
     this.hideNameEntry();
     this.toTitle();
+    if (this.boardSource === 'global') this.postScore({ name, score, level });
   }
 
   // ------------------------------------------------------------------ audio --
@@ -534,7 +569,12 @@ export class Game {
     if (this.state === 'title' || !this.world) {
       this.renderer.background({ camera: { x: 0, y: 0 }, level: this.levels[0] });
       if (this.highlight && this.time - this.highlight.t0 > 8) this.highlight = null;
-      this.renderer.overlay('title', { t: this.time, board: this.board.entries, highlight: this.highlight });
+      this.renderer.overlay('title', {
+        t: this.time,
+        board: this.board.entries,
+        boardSource: this.boardSource,
+        highlight: this.highlight,
+      });
       return;
     }
     this.renderer.drawWorld(this.world, this.fx);
@@ -599,6 +639,7 @@ export async function boot(canvas) {
   // so it stays off the public site: local dev servers or `?debug` only.
   const localHost = /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(location.hostname) || location.protocol === 'file:';
   if (localHost || new URLSearchParams(location.search).has('debug')) installTestApi(game);
+  game.loadBoard();
   game.start();
   return game;
 }
