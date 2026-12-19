@@ -1,0 +1,16 @@
+# Cloudflare Worker config for pixel-bunny (Workers Builds, deployed from git).
+#
+# The build command runs `npm run build`, which fills public/ (sprites, manifest,
+# a copy of src/). `wrangler deploy` then uploads public/ as static assets and
+# bundles src/worker.js, which answers /api/leaderboard.
+#
+# The KV namespace is bound in the Cloudflare dashboard as LEADERBOARD
+# (Settings -> Bindings), so its namespace id never needs to live in this repo.
+
+name = "pixel-bunny"
+main = "src/worker.js"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"

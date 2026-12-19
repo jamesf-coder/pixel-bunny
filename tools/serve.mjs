@@ -20,7 +20,7 @@ const MIME = {
   '.woff2': 'font/woff2',
 };
 
-// ---- dev stand-in for the Cloudflare Pages Function + KV binding ------------
+// ---- dev stand-in for the Cloudflare Worker + KV binding --------------------
 // Lets `npm run serve` exercise the real /api/leaderboard handler locally: the
 // KV namespace is a JSON file under build/debug (gitignored).
 const KV_FILE = path.resolve(import.meta.dirname, '../build/debug/kv.json');
@@ -45,10 +45,12 @@ async function devKv() {
 }
 
 async function handleApi(req, res) {
-  apiModule = apiModule || await import('../functions/api/leaderboard.js');
+  // Run the real Worker entry point (src/worker.js) so the routing and the
+  // handler are exercised exactly as Cloudflare will run them.
+  apiModule = apiModule || await import('../src/worker.js');
   const chunks = [];
   for await (const c of req) chunks.push(c);
-  const request = new Request('http://localhost/api/leaderboard', {
+  const request = new Request(`http://localhost${req.url}`, {
     method: req.method,
     headers: {
       'content-type': req.headers['content-type'] || '',
@@ -56,10 +58,11 @@ async function handleApi(req, res) {
     },
     body: req.method === 'GET' || req.method === 'HEAD' ? undefined : Buffer.concat(chunks),
   });
-  const env = { LEADERBOARD: await devKv() };
-  const out = req.method === 'POST'
-    ? await apiModule.onRequestPost({ request, env })
-    : await apiModule.onRequestGet({ request, env });
+  const env = {
+    LEADERBOARD: await devKv(),
+    ASSETS: { fetch: async () => new Response('not found', { status: 404 }) },
+  };
+  const out = await apiModule.default.fetch(request, env);
   res.writeHead(out.status, Object.fromEntries(out.headers));
   res.end(await out.text());
 }

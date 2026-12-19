@@ -1,15 +1,16 @@
-// Cloudflare Pages Function: /api/leaderboard
+// Leaderboard API handler: /api/leaderboard
 //
 //   GET  /api/leaderboard            -> { entries: [...top 10...] }
 //   POST /api/leaderboard {name, score, level} -> { ok, rank, entries }
 //
-// Storage is a single KV key holding the ranked top list (the KV namespace is
-// bound to this project as LEADERBOARD). No npm packages are involved: Pages
-// Functions run on the Workers runtime, so the binding arrives as `env` and
-// Request/Response are globals. Name cleaning and the profanity filter are the
-// same module the game uses client-side — but here they are the ones that count.
+// Runs inside the Cloudflare Worker (src/worker.js) and, locally, inside
+// tools/serve.mjs. Storage is a single KV key holding the ranked top list (the
+// KV namespace is bound as LEADERBOARD). No npm packages are involved: the
+// binding arrives as `env` and Request/Response are globals. Name cleaning and
+// the profanity filter are the same module the game uses client-side — but here
+// they are the ones that count.
 
-import { validateName, Leaderboard } from '../../src/core/leaderboard.js';
+import { validateName, Leaderboard } from '../core/leaderboard.js';
 
 const BOARD_KEY = 'board';
 const MAX_SCORE = 100000; // far above any honest run; stops junk numbers
@@ -76,4 +77,11 @@ export async function onRequestPost({ request, env }) {
     rank: rank >= 0 ? rank + 1 : null,
     entries: board.entries,
   });
+}
+
+// Single entry point: routes by method. Used by the Worker and the dev server.
+export async function handleLeaderboard(request, env) {
+  if (request.method === 'GET' || request.method === 'HEAD') return onRequestGet({ env });
+  if (request.method === 'POST') return onRequestPost({ request, env });
+  return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
 }

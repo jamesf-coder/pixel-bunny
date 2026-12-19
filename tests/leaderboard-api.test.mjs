@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { onRequestGet, onRequestPost } from '../functions/api/leaderboard.js';
+import { onRequestGet, onRequestPost } from '../src/api/leaderboard.js';
 
 // Minimal in-memory stand-in for a Workers KV namespace binding.
 function fakeKV() {

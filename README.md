@@ -19,15 +19,22 @@ npm run build        # SVG -> pixel-art PNGs + manifest, copies src/ into public
 npm run serve        # http://localhost:8099
 ```
 
-Deployment (Cloudflare Pages, `pixel-bunny.fun`): the repo commits `public/`
-without `public/src/` or `public/assets/sprites/`, so the build must run at deploy
-time. Pages build command `npm run build`, output directory `public`, root `/`,
-`NODE_VERSION=22` (sharp needs ≥18.17). On push to `main` it rebuilds and deploys.
+Deployment (Cloudflare Workers Builds, `pixel-bunny.fun`): the repo commits
+`public/` without `public/src/` or `public/assets/sprites/`, so the build must run
+at deploy time. Workers Builds settings: build command `npm run build`, deploy
+command `npx wrangler deploy`, root `/`, `NODE_VERSION=22` (sharp needs ≥18.17).
+On push to `main` it rebuilds and deploys.
 
-The leaderboard needs one dashboard step, done once: create a Workers KV namespace
-and add it to the Pages project under Settings → Bindings as a KV namespace named
-`LEADERBOARD` (Production; add the same to Preview if you use preview URLs).
-`functions/` is picked up automatically from the repo root.
+`wrangler.toml` declares one Worker (`pixel-bunny`) with `src/worker.js` as its
+script and `./public` uploaded as static assets (binding `ASSETS`). Requests for
+real files are served straight from the assets; everything else hits the Worker,
+which answers `/api/leaderboard` and falls through to `ASSETS` for the rest.
+
+The leaderboard needs one dashboard step, done once (the Worker must have its
+script deployed first — a static-assets-only Worker cannot take bindings): create
+a Workers KV namespace, then in the Worker's Settings → Bindings add a KV
+namespace binding named exactly `LEADERBOARD`. Bindings attach on deploy, so
+redeploy afterwards. No namespace id or token lives in the repo.
 
 `npm run dev` does both in one go.
 
@@ -174,9 +181,9 @@ the word list has two tiers so innocent names still pass — `ass`/`hell`/`spic`
 only block as a whole word (Cassie, Michelle, Spice are fine) while `fuck`,
 `bitch`, `asshole` and friends block anywhere.
 
-**Storage:** the board is global via a Cloudflare Pages Function,
-`functions/api/leaderboard.js` (routes `/api/leaderboard`), backed by a Workers KV
-namespace bound to the Pages project as `LEADERBOARD`. One KV key holds the ranked
+**Storage:** the board is global via the Worker script `src/worker.js`, which
+routes `/api/leaderboard` to the handler in `src/api/leaderboard.js`, backed by a
+Workers KV namespace bound as `LEADERBOARD`. One KV key holds the ranked
 top list; the same name cleaning, profanity filter and ranking from
 `src/core/leaderboard.js` are re-run on the server because the client check is
 only a convenience. No npm packages are involved — the binding arrives as `env`
