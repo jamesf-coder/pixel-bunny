@@ -1,6 +1,6 @@
 import { VIEW, FIXED_DT } from '../core/constants.js';
 import { World } from '../core/world.js';
-import { LEVELS, getLevel } from '../core/levels.js';
+import { LEVELS, getLevel, levelFromUrl } from '../core/levels.js';
 import { Renderer } from './render.js';
 import { Weather } from './weather.js';
 import { installTestApi } from '../test/api.js';
@@ -385,6 +385,16 @@ export class Game {
     this.sfx('start');
   }
 
+  // Test shortcut: start a fresh run straight at level n (1-based), so every
+  // level can be reached from the URL without playing the ones before it.
+  skipToLevel(n) {
+    const idx = Math.max(0, Math.min(this.levels.length - 1, n - 1));
+    this.totals = { score: 0, carrots: 0, carrotsTotal: 0, deaths: 0, time: 0 };
+    this.loadLevel(idx);
+    this.sfx('start');
+    return idx;
+  }
+
   loadLevel(index) {
     this.levelIndex = index;
     const level = this.levels[index];
@@ -640,6 +650,8 @@ export async function boot(canvas) {
   const localHost = /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(location.hostname) || location.protocol === 'file:';
   if (localHost || new URLSearchParams(location.search).has('debug')) installTestApi(game);
   game.loadBoard();
+  const skip = levelFromUrl(location.pathname, location.search);
+  if (skip) game.skipToLevel(skip);
   game.start();
   return game;
 }

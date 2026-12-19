@@ -71,6 +71,12 @@ const server = createServer(async (req, res) => {
   try {
     const url = decodeURIComponent((req.url || '/').split('?')[0]);
     if (url === '/api/leaderboard') { await handleApi(req, res); return; }
+    if (/^\/internal\/lvl\d+\/?$/i.test(url)) {
+      const body = await readFile(path.join(ROOT, 'index.html'));
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(body);
+      return;
+    }
     let filePath = path.join(ROOT, url === '/' ? 'index.html' : url);
     if (!filePath.startsWith(ROOT)) { res.writeHead(403).end('forbidden'); return; }
     const info = await stat(filePath).catch(() => null);

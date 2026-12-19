@@ -198,6 +198,16 @@ export const LEVEL_MAPS = LEVEL_SPECS.map((spec) => ({ spec, rows: buildRows(spe
 
 export const LEVELS = LEVEL_MAPS.map(({ spec, rows }) => parseLevel({ ...spec, rows }));
 
+// Test shortcut: /internal/lvl5 (or ?level=5) picks a starting level. Returns
+// a 1-based level number, or 0 for "no shortcut / out of range".
+export function levelFromUrl(pathname = '', search = '') {
+  const m = String(pathname).match(/\/internal\/lvl(\d+)\/?$/i)
+    || String(search).match(/[?&](?:lvl|level)=(\d+)/i);
+  if (!m) return 0;
+  const n = Number(m[1]);
+  return n >= 1 && n <= LEVELS.length ? n : 0;
+}
+
 export function getLevel(idOrIndex) {
   if (typeof idOrIndex === 'number') return LEVELS[idOrIndex] || null;
   return LEVELS.find((l) => l.id === idOrIndex) || null;

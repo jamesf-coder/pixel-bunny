@@ -196,6 +196,16 @@ the bot (and a player) can bank a charge for the super jump. `buildRows` also
 refuses an entity that would land on a tile, and `npm run levels` additionally
 warns about entities that would fall straight into a pit.
 
+### Jumping straight to a level (playtesting)
+
+Open `/internal/lvl5` (or add `?level=5` to any URL) to boot straight into level
+5 instead of the title screen — handy for checking one level without replaying
+the earlier ones. `?level=N` works on any static host; the path form is served by
+the Worker, which hands `/internal/lvlN` the game page and the page reads the
+number out of the address (`base href="/"` keeps the assets loading from the
+root). Out-of-range numbers are ignored and the title screen shows as usual.
+Clearing the level carries on to N+1; losing every life still returns to the title.
+
 Authoring tools:
 
 ```bash
