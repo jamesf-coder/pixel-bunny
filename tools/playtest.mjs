@@ -52,6 +52,10 @@ export function runBot(world, { maxFrames = 60 * 200, verbose = false } = {}) {
     const goal = world.entities.find((e) => e.type === 'goal');
     const pastGoal = goal && p.x > goal.x + goal.w;
 
+    // Release the super button every frame unless asked for below: it is an
+    // edge-triggered input, so leaving it held would swallow the next press.
+    world.input.super = false;
+
     if (pastGoal) {
       world.input.right = false;
       world.input.left = true;

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="38" viewBox="0 0 22 38" data-cell="22" data-fps="1">
+  <g stroke="#241b2f" stroke-width="0.8" fill="#9aa4b8">
+    <rect x="2" y="32" width="18" height="6"/>
+    <rect x="5" y="10" width="12" height="22"/>
+    <rect x="3" y="6" width="16" height="5"/>
+  </g>
+  <g fill="#5d6680">
+    <rect x="5" y="16" width="12" height="1.3"/><rect x="5" y="24" width="12" height="1.3"/>
+    <rect x="8" y="10" width="1.3" height="22"/><rect x="13" y="10" width="1.3" height="22"/>
+    <path d="M14 6 L19 6 L18 10 L14 9 Z" fill="#5d6680"/>
+  </g>
+  <g fill="#2f8f5b">
+    <path d="M5 26 q3 -3 5 0 q-2 2 -5 0 Z"/><path d="M12 20 q2 -2 4 -1 q-1 3 -4 1 Z"/>
+    <path d="M2 32 q4 -3 7 0 q-3 2 -7 0 Z"/>
+  </g>
+</svg>

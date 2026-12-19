@@ -16,6 +16,14 @@ const CREATURE_SPRITE = {
   moth: 'moth-fly',
 };
 
+// Top-of-ground tile sprite per theme.ground value.
+const GROUND_TOP = {
+  grass: 'tile-grass',
+  sand: 'tile-sand',
+  snow: 'tile-snow',
+  stone: 'tile-stone',
+};
+
 const PLAYER_SPRITE = {
   idle: 'rabbit-idle',
   run: 'rabbit-run',
@@ -101,31 +109,132 @@ export class Renderer {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, VIEW.w, VIEW.h);
 
-    if (world.level.theme === 'cave') this.caveBackdrop(world);
+    if (theme.caves) this.caveBackdrop(world, theme);
     else this.meadowBackdrop(world, theme);
+    if (theme.water) this.waterBand(world, theme);
+    if (theme.cloudSea) this.cloudSea(world);
 
     // atmospheric depth: a soft haze over the lower third so pits read as holes
     // rather than as more sky
     const haze = ctx.createLinearGradient(0, VIEW.h * 0.5, 0, VIEW.h);
     haze.addColorStop(0, 'rgba(70,90,130,0)');
-    haze.addColorStop(1, world.level.theme === 'cave' ? 'rgba(10,6,20,0.5)' : 'rgba(70,90,130,0.3)');
+    haze.addColorStop(1, theme.caves ? 'rgba(10,6,20,0.5)' : 'rgba(70,90,130,0.3)');
     ctx.fillStyle = haze;
     ctx.fillRect(0, VIEW.h * 0.5, VIEW.w, VIEW.h * 0.5);
+  }
+
+  // Twinkling stars for the night themes.
+  stars(world) {
+    const ctx = this.ctx;
+    const t = world.time || 0;
+    for (let i = 0; i < 70; i++) {
+      const x = Math.round(hash(i * 5.3 + 1) * VIEW.w);
+      const y = Math.round(hash(i * 9.1 + 2) * VIEW.h * 0.62);
+      const tw = 0.45 + 0.55 * Math.sin(t * (1.2 + hash(i) * 1.6) + i * 1.7);
+      ctx.globalAlpha = Math.max(0.15, tw);
+      ctx.fillStyle = i % 9 === 0 ? '#bde0fe' : '#f7f0e8';
+      ctx.fillRect(x, y, i % 11 === 0 ? 2 : 1, i % 11 === 0 ? 2 : 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  rainbow(world) {
+    const ctx = this.ctx;
+    const cols = ['#ffb6c9', '#f4903f', '#ffd166', '#b6ecab', '#4ecdc4', '#5b8dd9', '#b18cf0'];
+    const cx = VIEW.w * 0.42 - world.camera.x * 0.04;
+    const cy = VIEW.h + 60;
+    ctx.save();
+    ctx.globalAlpha = 0.2;
+    ctx.lineWidth = 11;
+    cols.forEach((c, i) => {
+      ctx.strokeStyle = c;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 250 - i * 11, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  // Water showing through pits (pond / marsh / pier themes).
+  waterBand(world, theme) {
+    const ctx = this.ctx;
+    const level = world.level;
+    const cam = world.camera;
+    const top = (level.surface !== undefined ? level.surface : level.height - 2) * TILE + 8 - cam.y;
+    if (top > VIEW.h) return;
+    const g = ctx.createLinearGradient(0, top, 0, VIEW.h);
+    g.addColorStop(0, theme.water);
+    g.addColorStop(1, 'rgba(20, 30, 70, 0.85)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, Math.round(top), VIEW.w, VIEW.h - top);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    const t = world.time || 0;
+    for (let i = 0; i < 14; i++) {
+      const rx = ((i * 53 + t * 16 * (0.7 + (i % 3) * 0.3)) % (VIEW.w + 40)) - 20;
+      const ry = top + 5 + (i % 5) * 9;
+      const stretch = Math.sin(t * 2 + i) * 4;
+      ctx.fillRect(Math.round(rx + stretch), Math.round(ry), 10 + (i % 3) * 4, 1);
+    }
+  }
+
+  // Rolling cloud tops below a sky-high level: two parallax layers of puffs
+  // tucked just under the ground line so they show through every pit.
+  cloudSea(world) {
+    const ctx = this.ctx;
+    const level = world.level;
+    const cam = world.camera;
+    const top = (level.surface !== undefined ? level.surface : level.height - 2) * TILE + 14 - cam.y;
+    if (top > VIEW.h + 40) return;
+    ctx.save();
+    for (let layer = 0; layer < 2; layer++) {
+      const par = 0.3 + layer * 0.25;
+      ctx.fillStyle = layer === 0 ? 'rgba(214, 233, 255, 0.95)' : 'rgba(255, 255, 255, 0.95)';
+      const span = VIEW.w + 200;
+      for (let i = 0; i < 9; i++) {
+        const x = (((i * 97 + layer * 41 - cam.x * par) % span) + span) % span - 100;
+        const y = top + 6 + layer * 10 + (1 - par) * 20 + hash(i * 3.3 + layer) * 18;
+        ctx.beginPath();
+        ctx.arc(x, y, 26, 0, Math.PI * 2);
+        ctx.arc(x + 24, y + 6, 19, 0, Math.PI * 2);
+        ctx.arc(x - 24, y + 7, 18, 0, Math.PI * 2);
+        ctx.arc(x + 6, y - 12, 17, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   meadowBackdrop(world, theme) {
     const ctx = this.ctx;
     const cam = world.camera;
 
-    // sun / moon
+    if (theme.stars) this.stars(world);
+    if (theme.rainbow) this.rainbow(world);
+
+    // sun, or a cratered moon for the night themes
     const sunX = VIEW.w * 0.76 - cam.x * 0.03;
     const sunY = 44 - cam.y * 0.03;
-    ctx.fillStyle = world.level.theme === 'sunset' ? '#ffd166' : '#ffffff';
-    ctx.globalAlpha = 0.75;
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
+    if (theme.moon) {
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = '#f7f0e8';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ded6e8';
+      ctx.beginPath();
+      ctx.arc(sunX - 6, sunY - 5, 4, 0, Math.PI * 2);
+      ctx.arc(sunX + 7, sunY + 4, 3, 0, Math.PI * 2);
+      ctx.arc(sunX + 1, sunY + 9, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.fillStyle = theme.sun || (world.level.theme === 'sunset' ? '#ffd166' : '#ffffff');
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
 
     // far hills
     const hill = this.tinted('prop-hill', theme.far);
@@ -141,7 +250,7 @@ export class Renderer {
     }
 
     // clouds
-    const cloud = this.sprite('prop-cloud');
+    const cloud = theme.clouds === false ? null : this.sprite('prop-cloud');
     if (cloud) {
       const spacing = 172;
       const start = Math.floor((cam.x * 0.13) / spacing) - 1;
@@ -170,16 +279,18 @@ export class Renderer {
     ctx.restore();
   }
 
-  caveBackdrop(world) {
+  caveBackdrop(world, theme = {}) {
     const ctx = this.ctx;
     const cam = world.camera;
+    const farCol = theme.far || '#2f2743';
+    const glowCol = theme.glow || '#4ecdc4';
     // far stalactites / pillars
     const spacing = 96;
     const start = Math.floor((cam.x * 0.35) / spacing) - 1;
     for (let i = start; i < start + 8; i++) {
       const sx = i * spacing - cam.x * 0.35;
       const h = 40 + hash(i) * 70;
-      ctx.fillStyle = '#2f2743';
+      ctx.fillStyle = farCol;
       ctx.beginPath();
       ctx.moveTo(sx, 0);
       ctx.lineTo(sx + 26, 0);
@@ -195,8 +306,11 @@ export class Renderer {
       ctx.closePath();
       ctx.fill();
       // glow
-      ctx.fillStyle = 'rgba(78,205,196,0.5)';
+      ctx.fillStyle = glowCol;
+      ctx.globalAlpha = 0.55;
       ctx.fillRect(Math.round(sx + 30), Math.round(60 + hash(i + 9) * 120), 2, 2);
+      ctx.fillRect(Math.round(sx + 10), Math.round(90 + hash(i + 17) * 130), 1, 1);
+      ctx.globalAlpha = 1;
     }
   }
 
@@ -210,14 +324,21 @@ export class Renderer {
     const tx1 = Math.min(level.width - 1, Math.ceil((cam.x + VIEW.w) / TILE));
     const ty1 = Math.min(level.height - 1, Math.ceil((cam.y + VIEW.h) / TILE));
 
+    const theme = THEMES[level.theme] || THEMES.meadow;
+    const topTile = GROUND_TOP[theme.ground] || 'tile-grass';
+    const stoneGround = theme.ground === 'stone';
     for (let ty = ty0; ty <= ty1; ty++) {
       for (let tx = tx0; tx <= tx1; tx++) {
         const code = level.codes[ty * level.width + tx];
         if (code === TILE_CODE.EMPTY) continue;
         let name = TILE_SPRITE[code];
-        if (code === TILE_CODE.GRASS) {
-          const above = world.tileAt(tx, ty - 1);
-          if (above === TILE_CODE.GRASS || above === TILE_CODE.DIRT || above === TILE_CODE.STONE) name = 'tile-dirt';
+        if (code === TILE_CODE.GRASS || code === TILE_CODE.DIRT) {
+          if (stoneGround) {
+            name = 'tile-stone';
+          } else if (code === TILE_CODE.GRASS) {
+            const above = world.tileAt(tx, ty - 1);
+            name = (above === TILE_CODE.GRASS || above === TILE_CODE.DIRT || above === TILE_CODE.STONE) ? 'tile-dirt' : topTile;
+          }
         }
         const dx = tx * TILE - cam.x;
         const dy = ty * TILE - cam.y;
@@ -403,32 +524,128 @@ export class Renderer {
     this.drawDecor(world);
     this.drawEntities(world);
     this.drawPlayer(world, fx);
+    this.drawAmbient(world);
   }
 
   // Bushes and grass tufts sprinkled on open ground, placed deterministically
   // from the tile coordinate. Decor depends on the tile map alone: nothing about
   // live entities may gate it, or pickups and creatures erase grass around
   // themselves. Props draw on top of decor, so nothing gets hidden either.
+  // Theme props scattered on open ground: tufts and bushes in the meadow, reeds
+  // by the pond, mushrooms, crystals, cacti and so on. Placement is a pure hash
+  // of the tile column, so it never changes as the world runs.
   drawDecor(world) {
     const level = world.level;
-    if ((THEMES[level.theme] || THEMES.meadow).ground !== 'grass') return;
+    const theme = THEMES[level.theme] || THEMES.meadow;
+    const props = theme.props;
+    if (!props || !props.length) return;
+    const density = theme.decorDensity ?? 0.42;
+    const onStone = !!theme.stone;
     const cam = world.camera;
     const tx0 = Math.floor(cam.x / TILE) - 2;
     const tx1 = Math.ceil((cam.x + VIEW.w) / TILE) + 2;
 
     for (let tx = Math.max(0, tx0); tx <= Math.min(level.width - 1, tx1); tx++) {
       for (let ty = 0; ty < level.height; ty++) {
-        if (level.codes[ty * level.width + tx] !== TILE_CODE.GRASS) continue;
+        const code = level.codes[ty * level.width + tx];
+        const top = code === TILE_CODE.GRASS || (onStone && (code === TILE_CODE.STONE || code === TILE_CODE.PLATFORM));
+        if (!top) continue;
         if (world.tileAt(tx, ty - 1) !== TILE_CODE.EMPTY) continue;
 
         const seat = hash(tx * 13.7 + level.width);
-        if (seat > 0.42) break;
-
+        if (seat > density) break;
+        const idx = Math.min(props.length - 1, Math.floor((seat / density) * props.length));
+        const prop = props[idx];
+        const s = this.sprite(prop);
+        if (!s) break;
+        const frame = prop === 'prop-tuft' ? (seat < density * 0.55 ? 0 : 1) : (seat * 7.3 | 0) % s.frames;
         const x = tx * TILE - cam.x + (hash(tx * 3.1) - 0.5) * 10;
         const y = ty * TILE - cam.y;
-        if (seat < 0.18) this.drawSprite('prop-bush', 0, x - 12, y - 20);
-        else this.drawSprite('prop-tuft', seat < 0.3 ? 0 : 1, x - 10, y - 22);
+        this.drawSprite(prop, frame, Math.round(x - s.cell[0] / 2), Math.round(y - s.cell[1] + 1));
         break;
+      }
+    }
+  }
+
+  // Drifting ambient particles per theme (cosmetic, screen space).
+  drawAmbient(world) {
+    const theme = THEMES[world.level.theme] || THEMES.meadow;
+    const kind = theme.ambient;
+    if (!kind) return;
+    const ctx = this.ctx;
+    const t = world.time || 0;
+    const tint = theme.ambientTint || '#ffffff';
+    const W = VIEW.w, H = VIEW.h;
+
+    if (kind === 'petals' || kind === 'leaves' || kind === 'snow') {
+      const n = kind === 'snow' ? 40 : 24;
+      for (let i = 0; i < n; i++) {
+        const fall = (kind === 'snow' ? 14 : 20) + hash(i * 2.3) * 18;
+        const drift = kind === 'leaves' ? -12 : 7 + hash(i + 5) * 8;
+        const sway = Math.sin(t * (0.7 + hash(i + 7) * 0.9) + i * 2.1) * (kind === 'snow' ? 5 : 13);
+        const x = (((hash(i * 3.1) * W + t * drift + sway) % W) + W) % W;
+        const y = (((hash(i * 7.7) * H + t * fall) % (H + 10)) + H + 10) % (H + 10) - 6;
+        ctx.globalAlpha = kind === 'snow' ? 0.85 : 0.8;
+        ctx.fillStyle = tint;
+        const s = kind === 'snow' ? 1 : 2;
+        ctx.fillRect(Math.round(x), Math.round(y), s, s);
+      }
+      ctx.globalAlpha = 1;
+      return;
+    }
+
+    if (kind === 'fireflies' || kind === 'spores' || kind === 'pollen' || kind === 'dust' || kind === 'sparkle') {
+      const n = kind === 'fireflies' ? 18 : kind === 'dust' ? 26 : 22;
+      const slow = kind === 'dust' ? 6 : 10;
+      for (let i = 0; i < n; i++) {
+        const bx = hash(i * 4.7) * W + Math.sin(t * (0.4 + hash(i) * 0.5) + i) * 22;
+        const by = H - ((hash(i * 8.3) * H + t * (kind === 'spores' ? -slow : kind === 'dust' ? 3 : slow)) % H);
+        const pulse = kind === 'sparkle'
+          ? Math.max(0, Math.sin(t * (1.5 + hash(i) * 2) + i * 1.3)) ** 3
+          : 0.45 + 0.55 * Math.sin(t * (1.1 + hash(i + 2) * 1.4) + i * 2.3) ** 2;
+        if (pulse <= 0.05) continue;
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = tint;
+        const s = kind === 'fireflies' || kind === 'pollen' ? 2 : 1;
+        ctx.fillRect(Math.round(((bx % W) + W) % W), Math.round(((by % H) + H) % H), s, s);
+      }
+      ctx.globalAlpha = 1;
+      return;
+    }
+
+    if (kind === 'dragonfly') {
+      for (let i = 0; i < 6; i++) {
+        const x = ((hash(i * 5.1) * W + t * (9 + hash(i) * 7) * (i % 2 ? 1 : -1)) % W + W) % W;
+        const y = 60 + hash(i * 3.9) * (H - 130) + Math.sin(t * 1.7 + i) * 14;
+        const flap = Math.sin(t * 22 + i * 1.9) > 0 ? 1 : 2;
+        ctx.fillStyle = tint;
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(Math.round(x) - flap, Math.round(y), flap + 1, 1);
+        ctx.fillRect(Math.round(x) + 1, Math.round(y), flap + 1, 1);
+        ctx.fillRect(Math.round(x), Math.round(y) + 1, 2, 1);
+        ctx.globalAlpha = 1;
+      }
+      return;
+    }
+
+    if (kind === 'shootingstars') {
+      const phase = (t % 3.2) / 3.2;
+      const slot = Math.floor(t / 3.2);
+      if (phase < 0.22) {
+        const p = phase / 0.22;
+        const sx = (0.15 + hash(slot * 2.7) * 0.7) * W;
+        const sy = (0.08 + hash(slot * 1.3) * 0.22) * H;
+        const x = sx + p * 90, y = sy + p * 46;
+        ctx.strokeStyle = tint;
+        ctx.globalAlpha = 0.9 * (1 - p * 0.6);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(Math.round(x), Math.round(y));
+        ctx.lineTo(Math.round(x - 14), Math.round(y - 7));
+        ctx.stroke();
+        ctx.fillStyle = tint;
+        ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
+        ctx.globalAlpha = 1;
       }
     }
   }

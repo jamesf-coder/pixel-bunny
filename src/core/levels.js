@@ -1,5 +1,5 @@
 import { parseLevel } from './level.js';
-import { GENERATED_LEVEL_SPECS } from './levels.generated.js';
+import { HANDMADE_LEVEL_SPECS } from './levels.handmade.js';
 
 // Levels are authored as small declarative specs (exact tile coordinates, no
 // counting spaces) and expanded into ASCII maps, which are then run through the
@@ -42,7 +42,18 @@ export function buildRows(spec) {
     for (let dx = 0; dx < s.w; dx++) put('^', s.x + dx, y);
   }
 
-  for (const [ch, x, y] of spec.ents || []) put(ch, x, y);
+  // Entities must sit in empty cells: an entity landing on a tile would silently
+  // punch a hole in the level (or bury itself), so both are hard errors here.
+  for (const [ch, x, y] of spec.ents) {
+    if (grid[y] && grid[y][x] !== ' ') {
+      if (process.env.LEVELS_LENIENT) {
+        const src = spec.entSrc && spec.entSrc.get(`${x},${y}`);
+        console.log(`COLLISION ${spec.id}: ${ch}@${x},${y} on "${grid[y][x]}"${src ? ` at ${src}` : ''}`);
+      }
+      else throw new Error(`${spec.id}: entity "${ch}" at ${x},${y} collides with tile "${grid[y][x]}"`);
+    }
+    put(ch, x, y);
+  }
 
   return grid.map((row) => row.join('').replace(/\s+$/, ''));
 }
@@ -108,7 +119,7 @@ const GROVE = {
     ['o', 70, 10], ['s', 73, 12], ['o', 77, 9], ['s', 80, 12],
     ['o', 85, 10], ['h', 89, 10],
     ['|', 93, 8],
-    ['o', 101, 10], ['m', 106, 9], ['s', 109, 12], ['o', 113, 9],
+    ['o', 101, 10], ['m', 106, 9], ['s', 109, 11], ['o', 113, 9],
     ['s', 123, 12], ['o', 127, 10],
     ['G', 134, 12],
   ],
@@ -152,7 +163,7 @@ const SUMMIT = {
     ['o', 51, 12], ['o', 51, 10],
     ['o', 57, 13], ['c', 65, 15], ['s', 67, 15],
     ['o', 68, 15], ['m', 74, 9],
-    ['o', 79, 13], ['s', 86, 15],
+    ['o', 79, 13], ['s', 86, 13],
     ['o', 89, 12], ['o', 89, 10], ['o', 89, 8],
     ['h', 93, 15], ['o', 101, 15], ['o', 105, 13],
     ['h', 113, 15], ['o', 117, 12], ['o', 117, 10], ['m', 115, 9],
@@ -181,7 +192,7 @@ function ensurePlatformCarrots(spec) {
   return spec;
 }
 
-export const LEVEL_SPECS = [MEADOW, GROVE, SUMMIT, ...GENERATED_LEVEL_SPECS].map(ensurePlatformCarrots);
+export const LEVEL_SPECS = [MEADOW, GROVE, SUMMIT, ...HANDMADE_LEVEL_SPECS].map(ensurePlatformCarrots);
 
 export const LEVEL_MAPS = LEVEL_SPECS.map((spec) => ({ spec, rows: buildRows(spec) }));
 

@@ -13,8 +13,8 @@
     "serve": "node tools/serve.mjs",
     "dev": "node tools/build.mjs && node tools/serve.mjs",
     "playtest": "node tools/playtest.mjs",
+    "levels": "node tools/check-handmade.mjs",
     "preview": "node tools/preview.mjs",
-    "gen": "node tools/gen-levels.mjs",
     "art": "node tools/build.mjs && echo 'sprites rebuilt'",
     "check": "node tools/check-sprites.mjs"
   },

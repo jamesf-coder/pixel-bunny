@@ -83,33 +83,121 @@ export const CHAR_TO_ENTITY = {
 export const VIEW = { w: 480, h: 270 };
 export const FIXED_DT = 1 / 60;
 
+// Every level carries a theme: sky, hills, ground tile set, the decorative
+// props scattered on the ground, and an ambient particle flourish. The renderer
+// only reads these fields, so adding a theme is pure data plus (optionally) a
+// couple of prop sprites.
+//
+//   ground   'grass' | 'sand' | 'snow' | 'stone'  -> which top tile sprite to use
+//   props    decor sprites stamped on open ground (picked by position hash)
+//   stone    paint that decor on solid tops too (caves, ruins, dunes, night rock)
+//   caves    draw the cave backdrop; `glow` tints its glitter
+//   water    colour of the pool visible through pits
+//   stars / moon / rainbow / cloudSea   extra backdrop flourishes
+//   ambient  drifting particles: petals, leaves, snow, spores, sparkle,
+//            fireflies, pollen, dust, dragonfly, shootingstars
 export const THEMES = {
   meadow: {
-    skyTop: '#bde0fe',
-    skyBottom: '#eaf6ff',
-    far: '#a8e6a1',
-    near: '#63c76a',
-    ground: 'grass',
+    skyTop: '#bde0fe', skyBottom: '#eaf6ff', far: '#a8e6a1', near: '#63c76a',
+    ground: 'grass', props: ['prop-tuft', 'prop-bush'],
   },
   grove: {
-    skyTop: '#4ecdc4',
-    skyBottom: '#bde0fe',
-    far: '#63c76a',
-    near: '#2f8f5b',
-    ground: 'grass',
+    skyTop: '#4ecdc4', skyBottom: '#bde0fe', far: '#63c76a', near: '#2f8f5b',
+    ground: 'grass', props: ['prop-tuft', 'prop-bush'],
   },
   cave: {
-    skyTop: '#241b2f',
-    skyBottom: '#3b2d4a',
-    far: '#3b2d4a',
-    near: '#5d6680',
-    ground: 'stone',
+    skyTop: '#241b2f', skyBottom: '#3b2d4a', far: '#3b2d4a', near: '#5d6680',
+    ground: 'stone', caves: true, props: ['prop-crystal'], stone: 1, decorDensity: 0.16,
+    ambient: 'sparkle', ambientTint: '#4ecdc4',
   },
   sunset: {
-    skyTop: '#f4903f',
-    skyBottom: '#ffb6c9',
-    far: '#e8799b',
-    near: '#8a5a44',
-    ground: 'grass',
+    skyTop: '#f4903f', skyBottom: '#ffb6c9', far: '#e8799b', near: '#8a5a44',
+    ground: 'grass', props: ['prop-tuft', 'prop-bush'],
+  },
+
+  // ---- levels 4-20 ----------------------------------------------------------
+  pond: {
+    skyTop: '#86d5f2', skyBottom: '#e9fbf4', far: '#7fd6c0', near: '#2f9f7a',
+    ground: 'grass', water: '#4fa9d9', props: ['prop-reed', 'prop-lilypad'],
+    ambient: 'dragonfly', ambientTint: '#4ecdc4',
+  },
+  blossom: {
+    skyTop: '#ffd3e6', skyBottom: '#fff4e8', far: '#f7b7d3', near: '#b96b8f',
+    ground: 'grass', props: ['prop-blossom', 'prop-tuft'],
+    ambient: 'petals', ambientTint: '#ffb6c9',
+  },
+  mushroom: {
+    skyTop: '#4a3b6b', skyBottom: '#c09ad8', far: '#6a4a86', near: '#3e2f57',
+    ground: 'grass', props: ['prop-mushroom', 'prop-tuft'],
+    ambient: 'spores', ambientTint: '#b6ecab',
+  },
+  crystal: {
+    skyTop: '#171230', skyBottom: '#3a2a66', far: '#2a2150', near: '#5a4a94',
+    ground: 'stone', caves: true, glow: '#4ecdc4', props: ['prop-crystal'], stone: 1,
+    decorDensity: 0.22, ambient: 'sparkle', ambientTint: '#b18cf0',
+  },
+  clouds: {
+    skyTop: '#8ec9ff', skyBottom: '#eaf7ff', far: '#cfe6ff', near: '#9cc9ef',
+    ground: 'grass', cloudSea: true, props: ['prop-tuft'],
+  },
+  autumn: {
+    skyTop: '#f6a85a', skyBottom: '#ffe9c9', far: '#e08a4a', near: '#9c5a34',
+    ground: 'grass', props: ['prop-pumpkin', 'prop-tuft'],
+    ambient: 'leaves', ambientTint: '#f4903f',
+  },
+  frost: {
+    skyTop: '#bfe0f7', skyBottom: '#f7fbff', far: '#a9c8e6', near: '#7d9fc4',
+    ground: 'snow', props: ['prop-snowpine'], stone: 1, decorDensity: 0.2,
+    ambient: 'snow', ambientTint: '#ffffff',
+  },
+  bamboo: {
+    skyTop: '#a5ddb0', skyBottom: '#eefbe8', far: '#7cc48f', near: '#3f8f5f',
+    ground: 'grass', props: ['prop-bamboo', 'prop-tuft'],
+    ambient: 'leaves', ambientTint: '#63c76a',
+  },
+  lantern: {
+    skyTop: '#141a35', skyBottom: '#3b3263', far: '#232a52', near: '#4a3f73',
+    ground: 'grass', water: '#253a66', stars: true, moon: true, props: ['prop-lantern'],
+    ambient: 'fireflies', ambientTint: '#ffd166',
+  },
+  honey: {
+    skyTop: '#ffe08a', skyBottom: '#fff7dc', far: '#f2c14e', near: '#b8862d',
+    ground: 'grass', props: ['prop-hive', 'prop-tuft'],
+    ambient: 'pollen', ambientTint: '#ffd166',
+  },
+  orchard: {
+    skyTop: '#a8e6a1', skyBottom: '#f4ffe6', far: '#8fd67a', near: '#4f9b45',
+    ground: 'grass', props: ['prop-tree'], decorDensity: 0.2,
+    ambient: 'petals', ambientTint: '#ffffff',
+  },
+  ruins: {
+    skyTop: '#7d8aa0', skyBottom: '#cdd5e2', far: '#66748c', near: '#4a5568',
+    ground: 'stone', props: ['prop-column'], stone: 1, decorDensity: 0.14,
+    ambient: 'dust', ambientTint: '#ded6e8',
+  },
+  dunes: {
+    skyTop: '#f7d27a', skyBottom: '#fff3d0', far: '#f0c05a', near: '#c98f3c',
+    ground: 'sand', sun: '#fff6c9', props: ['prop-cactus'], stone: 1, decorDensity: 0.16,
+    ambient: 'dust', ambientTint: '#f7f0e8',
+  },
+  firefly: {
+    skyTop: '#0f2438', skyBottom: '#1e4a55', far: '#173b47', near: '#1f5a52',
+    ground: 'grass', water: '#2a6f86', stars: true, props: ['prop-reed', 'prop-lilypad'],
+    ambient: 'fireflies', ambientTint: '#b6ecab',
+  },
+  moon: {
+    skyTop: '#0e1838', skyBottom: '#28345f', far: '#1a2548', near: '#33406e',
+    ground: 'stone', water: '#1f3a6b', stars: true, moon: true, props: ['prop-post'],
+    stone: 1, decorDensity: 0.16, ambient: 'fireflies', ambientTint: '#a8d8ea',
+  },
+  rainbow: {
+    skyTop: '#ffd6ea', skyBottom: '#d9f0ff', far: '#b8e6c9', near: '#6fc28a',
+    ground: 'grass', rainbow: true, props: ['prop-tuft', 'prop-bush'],
+    ambient: 'petals', ambientTint: '#ffd166',
+  },
+  starfall: {
+    skyTop: '#090d2a', skyBottom: '#2a1f5a', far: '#171c44', near: '#3a3378',
+    ground: 'stone', stars: true, moon: true, glow: '#b18cf0', props: ['prop-crystal'],
+    stone: 1, decorDensity: 0.16, ambient: 'shootingstars', ambientTint: '#ffffff',
   },
 };

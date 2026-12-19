@@ -66,6 +66,7 @@ export function parseLevel(def) {
     theme: def.theme || 'meadow',
     width,
     height,
+    surface: def.surface !== undefined ? def.surface : height - 2,
     codes,
     spawn,
     entities,

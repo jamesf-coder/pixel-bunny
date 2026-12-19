@@ -141,30 +141,86 @@ reproduces it 1:1. Edit the generator, not the SVG.
 
 ## Levels
 
-Levels are declarative tile specs in `src/core/levels.js` — exact coordinates
-instead of counting spaces:
+Twenty hand-crafted levels, each with its own theme:
+
+| # | Level | Theme | Idea |
+|---|-------|-------|------|
+| 1 | Sunny Meadow | meadow | gentle stretch, hop the gaps |
+| 2 | Whispering Grove | grove | moths and hedgehogs |
+| 3 | Sunset Summit | sunset | the long climb home |
+| 4 | Snail Pond | pond | lily-pad stepping stones over water |
+| 5 | Butterfly Farm | blossom | flower towers, climbing for high carrots |
+| 6 | Mushroom Hollow | mushroom | springs and big two-tile steps |
+| 7 | Crystal Cavern | crystal | cave, crystal clusters, spike runs and movers |
+| 8 | Cloudtop Climb | clouds | sky-high stepping platforms, cloud sea below |
+| 9 | Pumpkin Patch | autumn | rolling hills guarded by hedgehogs |
+| 10 | Frosty Ridge | frost | long leaps over snow-capped rock |
+| 11 | Bamboo Grove | bamboo | climb the stalks, platform towers |
+| 12 | Lantern Lagoon | lantern | night falls over the water, vertical movers |
+| 13 | Honey Hills | honey | beehives, springs and honey on every hill |
+| 14 | Enchanted Orchard | orchard | hop from treetop to treetop |
+| 15 | Rusty Ruins | ruins | stone, columns and spike corridors |
+| 16 | Dune Drift | dunes | mesas and moving platforms in the sand |
+| 17 | Firefly Marsh | firefly | glowing marsh, lily pads after dark |
+| 18 | Moonlit Pier | moon | lantern posts across the bay |
+| 19 | Rainbow Ridge | rainbow | every trick so far, mixed |
+| 20 | Starfall Summit | starfall | the finale: everything, under falling stars |
+
+Levels 1-3 are declarative specs in `src/core/levels.js` (exact tile coordinates,
+no counting spaces). Levels 4-20 live in `src/core/levels.handmade.js` and are
+written with a tiny cursor builder, `authorLevel(meta, (b) => { ... })`, whose
+moves advance a cursor `x` so every placement is exact and readable:
 
 ```js
-{
-  id: 'meadow', width: 120, height: 12, surface: 10,
-  gaps: [[16, 18]],                       // hole in the floor
-  ledges: [{ x: 24, y: 14, w: 6, h: 2 }], // raised ground
-  blocks: [{ x: 33, y: 12, w: 2 }],       // stone
-  platforms: [{ x: 22, y: 8, w: 3 }],     // one-way
-  spikes: [{ x: 44, w: 2 }],
-  ents: [['P', 3, 9], ['s', 12, 9], ['o', 8, 9], ['G', 114, 9]],
-}
+b.spawn();
+b.adv(3).carrot(0).carrot(3);        // skip 3, carrot at cursor and +3
+b.gap(2);                             // pit, cursor moves past it
+b.gap(3, { pad: 1 });                 // pit with a one-tile stepping pad across it
+b.ledge(3, 2).carrot(1, 2);           // 3-wide, 2-tall block + carrot on top
+b.tower([2, 4, 6], 3);                // stack of one-way platforms
+b.spikes(2);                          // two-tile spike run (needs a banked charge)
+b.spring(0).adv(1);                   // spring at cursor, then step past it
+b.moverX(2) / b.moverY(5);            // moving platforms
+b.snail(0) / b.hog(0) / b.moth(0, 5) / b.checkpoint(0) / b.goal();
 ```
 
-They expand to ASCII maps and go through the same parser the game uses, so
-`npm run preview` shows exactly what the engine sees. Entity letters: `P` spawn,
-`G` Charlotte (level end), `o` carrot, `s` snail, `h` hedgehog, `m` moth, `c` checkpoint,
-`J` spring, `-`/`|` moving platform.
+Specs expand to ASCII maps and go through the same parser the game uses:
+`npm run preview` prints them. Entity letters: `P` spawn, `G` Charlotte (level
+end), `o` carrot, `s` snail, `h` hedgehog, `m` moth, `c` checkpoint, `J` spring,
+`-`/`|` moving platform.
 
-Design rule the tests enforce: a jump rises 2.4 tiles, so **climbable steps are
-at most 2 tiles tall** and gaps at most 3 tiles wide, hazards never sit inside a
-ledge, and **spike runs are one tile wide** — a two-tile run leaves under 10px of
-horizontal margin from a standing start, which reads as impossible.
+Design rules the tests enforce: a jump rises 2.4 tiles, so **climbable steps are
+at most 2 tiles tall** and gaps at most 3 tiles wide; hazards never sit inside a
+ledge; **spike runs are two tiles wide** and always come with a snail nearby so
+the bot (and a player) can bank a charge for the super jump. `buildRows` also
+refuses an entity that would land on a tile, and `npm run levels` additionally
+warns about entities that would fall straight into a pit.
+
+Authoring tools:
+
+```bash
+npm run levels                    # bot-check every handmade level, with counts
+node tools/level-slice.mjs honey 80 96 # nearby spec elements (debugging)
+node tools/show-level.mjs honey 80 96 # ASCII slice with a column ruler
+node tools/probe-handmade.mjs honey  # where does the bot stall, and why
+node tools/playtest.mjs           # full playtest across all 20 levels
+```
+
+## Themes and art
+
+Each level's `theme` names an entry in `THEMES` (`src/core/constants.js`) which
+holds sky/hill palettes, the ground tile set (`grass`, `sand`, `snow`, `stone`),
+the decorative props stamped on the ground, and an ambient particle kind
+(petals, snow, fireflies, sparkle, spores, pollen, dust, leaves, dragonfly,
+shooting stars). Optional flags add a cave backdrop, stars, a moon, water in
+pits, a rainbow or a cloud sea.
+
+New art in this pass: `tile-sand`, `tile-snow` and the props `prop-reed`,
+`prop-lilypad`, `prop-blossom`, `prop-mushroom`, `prop-crystal`, `prop-bamboo`,
+`prop-lantern`, `prop-hive`, `prop-tree`, `prop-column`, `prop-cactus`,
+`prop-pumpkin`, `prop-snowpine`, `prop-post`. Every sprite goes through the same
+SVG → palette-snapped PNG pipeline (`npm run build`), so they land on the fixed
+palette and show up in `docs/art.png`.
 
 ## Leaderboard
 
