@@ -221,6 +221,40 @@ test('stomping a snail banks one jump charge', () => {
   assert.equal(w.jumpPower, 1, 'one charge banked');
 });
 
+test('stomping any creature banks a charge, not just snails', () => {
+  for (const type of ['snail', 'moth', 'bee']) {
+    const w = world();
+    settle(w, 30);
+    const p = w.player;
+    const c = w.spawn(type, p.x + 40, p.y + p.h - 26);
+    if (type === 'bee') c.speed = 0;            // pin fliers so the drop is deterministic
+    if (type === 'moth') { c.range = 0; c.amp = 0; }
+    p.x = c.x;
+    p.y = c.y - p.h - 12;
+    p.vy = 40;
+    p.onGround = false;
+    w.jumpPower = 0;
+    for (let i = 0; i < 20 && !c.dead; i++) w.update(1 / 60);
+    assert.equal(c.dead, true, `${type} should be stomped`);
+    assert.equal(w.jumpPower, 1, `${type} should bank a charge`);
+  }
+});
+
+test('a power jump through a hedgehog banks a charge too', () => {
+  const w = world();
+  settle(w, 60);
+  const p = w.player;
+  const hog = w.spawn('hedgehog', p.x + 2, p.y + p.h - 15);
+  w.jumpPower = 0;
+  p.powerJump = true;
+  p.onGround = false;
+  p.y = hog.y - p.h - 3;
+  p.vy = 140;
+  for (let i = 0; i < 10 && !hog.dead; i++) w.update(1 / 60);
+  assert.equal(hog.dead, true, 'the hedgehog is smashed');
+  assert.equal(w.jumpPower, 1, 'and the kill banks a charge');
+});
+
 test('jump power is capped at three', () => {
   const w = world();
   w.jumpPower = 3;

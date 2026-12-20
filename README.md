@@ -3,7 +3,7 @@
 A cute 2D pixel-art side-scroller starring a white rabbit. **Twenty levels** of
 rising difficulty, bumble bees that cross the sky, springs, moving platforms,
 checkpoints and a deterministic test API that lets you drive the game from a
-script. Stomping snails banks jump power; a separate button spends it on a
+script. Stomping any creature banks jump power; a separate button spends it on a
 spring-strength super jump.
 
 ![the sprite set](docs/art.png)
@@ -48,7 +48,7 @@ suspends it.
 screen and the pads sit in the bottom corners (in the letterbox bars on a 2:1+
 phone), sized to the viewport so they stay clear of the play area.
 
-Jump power: every level starts with one charge, each stomped snail banks another
+Jump power: every level starts with one charge, each stomped creature banks another
 (three max, shown as pips under the carrot counter) and checkpoints top you back
 up.
 
@@ -342,8 +342,9 @@ API is for.
 - Physics: gravity 1500 px/s², run 132 px/s, jump 415 px/s (2.4 tiles), coyote
   time 90 ms, jump buffer 100 ms, variable jump height on release.
 - Scoring: carrot +10, creature +50, bee +200, plus a speed bonus under par.
-  Kills and carrots pop a floating number that rises for a second. Stomped snails
-  also bank a jump charge.
+  Kills and carrots pop a floating number that rises for a second. Stomping any
+  creature — or ploughing through one on a super jump — banks a jump charge (snail,
+  moth, bee, hedgehog alike, capped at three).
 - Combos: grab or kill again within 1.5s of the last score and the payout doubles
   (1x, 2x, 4x, 8x cap). The HUD shows the multiplier with a decaying timer bar, and
   popups read `+40 x4`. Kills and pickups chain into the same combo.

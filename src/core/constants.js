@@ -13,7 +13,7 @@ export const JUMP_CUT = 0.42;       // velocity multiplier when jump is released
 export const COYOTE_TIME = 0.09;    // seconds of grace after leaving a ledge
 export const JUMP_BUFFER = 0.10;    // seconds a jump press is remembered
 export const STOMP_BOUNCE = -300;
-// Earned jump power: snail kills bank charges, the super-jump button spends one
+// Earned jump power: creature kills bank charges, the super-jump button spends one
 // on a spring-strength launch.
 export const JUMP_POWER_MAX = 3;
 export const POWER_JUMP_VELOCITY = -640; // same launch as a spring pad

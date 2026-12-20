@@ -430,7 +430,7 @@ export class World {
         e.dead = true;
         e.deadT = 0;
         const { value, multiplier } = this.awardScore(SCORE_BY_TYPE[e.type] || SCORE_STOMP);
-        if (e.type === 'snail') this.addJumpPower(1, e);
+        this.addJumpPower(1, e); // any creature ploughed through banks a charge
         this.emit('stomp', { x: e.x + e.w / 2, y: e.y + e.h / 2, creature: e.type, cause: 'power', score: value, multiplier });
         continue;
       }
@@ -445,7 +445,7 @@ export class World {
           p.vy = this.input.jump ? STOMP_BOUNCE_HELD : STOMP_BOUNCE;
           p.onGround = false;
           const { value, multiplier } = this.awardScore(SCORE_BY_TYPE[e.type] || SCORE_STOMP);
-          if (e.type === 'snail') this.addJumpPower(1, e);
+          this.addJumpPower(1, e); // any creature stomped banks a charge
           this.emit('stomp', { x: e.x + e.w / 2, y: e.y + e.h / 2, creature: e.type, cause: 'stomp', score: value, multiplier });
         } else if (p.invuln <= 0) {
           this.damage(1, { cause: e.type, fromX: e.x + e.w / 2 });
