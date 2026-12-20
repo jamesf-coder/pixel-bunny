@@ -89,39 +89,39 @@ export class Leaderboard {
     this.entries = Leaderboard.rank(entries);
   }
 
-  // Highest score first, one row per name (their best run), top BOARD_SIZE kept.
+  // One cleaned entry, or null if it isn't board-worthy.
+  static clean(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const name = cleanName(raw.name);
+    if (name.length < NAME_MIN) return null;
+    const score = Math.floor(Number(raw.score));
+    if (!Number.isFinite(score) || score < 0) return null;
+    return {
+      name,
+      score,
+      level: Math.max(1, Math.floor(Number(raw.level) || 1)),
+      date: Math.floor(Number(raw.date) || 0),
+    };
+  }
+
+  // Highest score first. Every run is its own row, old-school arcade style:
+  // playing twice with the same name puts two scores on the board. Equal scores
+  // go to whoever got there first. Top BOARD_SIZE runs kept.
   static rank(entries) {
-    const best = new Map();
-    for (const raw of entries || []) {
-      if (!raw || typeof raw !== 'object') continue;
-      const name = cleanName(raw.name);
-      if (name.length < NAME_MIN) continue;
-      const score = Math.floor(Number(raw.score));
-      if (!Number.isFinite(score) || score < 0) continue;
-      const key = name.toLowerCase();
-      const prev = best.get(key);
-      if (!prev || score > prev.score) {
-        best.set(key, {
-          name,
-          score,
-          level: Math.max(1, Math.floor(Number(raw.level) || 1)),
-          date: Math.floor(Number(raw.date) || 0),
-        });
-      }
-    }
-    return [...best.values()]
+    return (entries || [])
+      .map(Leaderboard.clean)
+      .filter(Boolean)
       .sort((a, b) => b.score - a.score || a.date - b.date || a.name.localeCompare(b.name))
       .slice(0, BOARD_SIZE);
   }
 
-  // Adds a run. Returns the 0-based row this entry now sits on, or -1 if it did
-  // not make the board (or the name already has a better score).
+  // Adds a run. Returns the 0-based row this run now sits on, or -1 if it did
+  // not make the board.
   add(entry) {
-    const name = cleanName(entry && entry.name);
-    const score = Math.floor(Number(entry && entry.score) || 0);
-    this.entries = Leaderboard.rank([...(this.entries || []), { ...entry, name, score }]);
-    const key = name.toLowerCase();
-    return this.entries.findIndex((e) => e.name.toLowerCase() === key && e.score === score);
+    const e = Leaderboard.clean(entry);
+    if (!e) return -1;
+    this.entries = Leaderboard.rank([...(this.entries || []), e]);
+    return this.entries.findIndex((x) => x.name === e.name && x.score === e.score && x.date === e.date);
   }
 
   static fromJSON(raw) {

@@ -95,13 +95,15 @@ test('scores from one IP are throttled', async () => {
   assert.equal(other.status, 200);
 });
 
-test('names are de-duplicated (best kept) and the board stays at ten rows', async () => {
+test('the same name can hold several rows (arcade style) and the board stays at ten', async () => {
   const kv = fakeKV();
-  await post({ name: 'Maya', score: 100, level: 1 }, { kv });
-  await post({ name: 'maya', score: 250, level: 2 }, { kv });
-  for (let i = 0; i < 12; i++) await post({ name: `Kid${i}`, score: 300 + i, level: 1 }, { kv, headers: { 'cf-connecting-ip': `10.0.0.${i}` } });
+  await post({ name: 'James', score: 120, level: 2 }, { kv });
+  await post({ name: 'James', score: 380, level: 4 }, { kv });
+  const two = await read(await onRequestGet({ env: env(kv) }));
+  assert.deepEqual(two.body.entries.map((e) => `${e.name}:${e.score}`), ['James:380', 'James:120']);
+
+  for (let i = 0; i < 12; i++) await post({ name: `Kid${i}`, score: 1000 + i, level: 1 }, { kv, headers: { 'cf-connecting-ip': `10.0.0.${i}` } });
   const got = await read(await onRequestGet({ env: env(kv) }));
   assert.equal(got.body.entries.length, 10);
   assert.deepEqual(got.body.entries.map((e) => e.name), ['Kid11', 'Kid10', 'Kid9', 'Kid8', 'Kid7', 'Kid6', 'Kid5', 'Kid4', 'Kid3', 'Kid2']);
-  assert.equal(got.body.entries.some((e) => e.name.toLowerCase() === 'maya'), false);
 });

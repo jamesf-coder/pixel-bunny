@@ -246,8 +246,9 @@ palette and show up in `docs/art.png`.
 
 The front page always carries a **TOP SCORES** panel beside the logo. When a run
 ends — all lives lost, or all twenty levels cleared — a name-entry form pops over
-the game-over card; saving a name puts that run on the board (one row per name,
-their best score; top 10 kept) and returns to the title with the new row lit for
+the game-over card; saving a name puts that run on the board (every run is its
+own row, old-school arcade style — playing twice with the same name puts two
+scores up; top 10 runs kept) and returns to the title with the new row lit for
 a few seconds. **NO THANKS** skips it and leaves the normal game-over card.
 
 Names are cleaned (`[A-Za-z0-9 ._-]`, 2–12 chars, at least one letter) and passed
