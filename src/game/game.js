@@ -1,4 +1,4 @@
-import { VIEW, FIXED_DT, INTRO_FADE } from '../core/constants.js';
+import { VIEW, FIXED_DT, INTRO_FADE, PLAYER_LIVES } from '../core/constants.js';
 import { World } from '../core/world.js';
 import { LEVELS, getLevel, levelFromUrl } from '../core/levels.js';
 import { Renderer } from './render.js';
@@ -36,6 +36,7 @@ export class Game {
     this.floaters = [];
     this.weather = null;
     this.intro = null; // { t, out } while the level title card is up / fading
+    this.lives = PLAYER_LIVES; // the run's lives, carried from level to level
     this.board = Leaderboard.load();
     this.boardSource = 'local'; // becomes 'global' when /api/leaderboard answers
     this.touchDevice = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -276,6 +277,10 @@ export class Game {
     };
     if (map[ev.type]) this.sfx(map[ev.type]);
     if (ev.type === 'powerjump') this.spawnSuperBurst(ev.x, ev.y - 2);
+    // The run's lives follow the world: a death costs one for the rest of the game.
+    if (ev.type === 'death' || ev.type === 'gameover') {
+      if (this.world) this.lives = this.world.lives;
+    }
     // Score popups for the two things that pay: kills and carrots.
     const points = ev.score;
     if (ev.type === 'stomp' || ev.type === 'collect') {
@@ -385,6 +390,7 @@ export class Game {
   // ----------------------------------------------------------------- levels --
   startRun() {
     this.totals = { score: 0, carrots: 0, carrotsTotal: 0, deaths: 0, time: 0 };
+    this.lives = PLAYER_LIVES;
     this.loadLevel(0, { intro: true });
     this.sfx('start');
   }
@@ -394,6 +400,7 @@ export class Game {
   skipToLevel(n) {
     const idx = Math.max(0, Math.min(this.levels.length - 1, n - 1));
     this.totals = { score: 0, carrots: 0, carrotsTotal: 0, deaths: 0, time: 0 };
+    this.lives = PLAYER_LIVES;
     this.loadLevel(idx, { intro: true });
     this.sfx('start');
     return idx;
@@ -403,7 +410,7 @@ export class Game {
     this.levelIndex = index;
     const level = this.levels[index];
     if (!level) throw new Error(`no level at index ${index}`);
-    this.world = new World(level, { onEvent: (ev) => this.handleWorldEvent(ev) });
+    this.world = new World(level, { onEvent: (ev) => this.handleWorldEvent(ev), lives: this.lives });
     this.floaters = [];
     this.fx = [];
     this.fxTimer = 0;
@@ -441,6 +448,7 @@ export class Game {
 
   onLevelCleared() {
     const w = this.world;
+    this.lives = w.lives; // what is left carries into the next level
     this.totals.score += w.score;
     this.totals.carrots += w.carrots;
     this.totals.carrotsTotal += w.carrotsTotal;

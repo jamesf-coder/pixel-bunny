@@ -42,7 +42,10 @@ export class World {
     this.timeBonus = 0;
     this.combo = 0;
     this.comboTimer = 0;
-    this.lives = PLAYER_LIVES;
+    // Lives belong to the whole playthrough: the Game passes the run's remaining
+    // lives in, and the level starts with that (default: a fresh run of three).
+    this.startLives = options.lives !== undefined ? Math.max(1, Math.floor(options.lives)) : PLAYER_LIVES;
+    this.lives = this.startLives;
     this.respawnTimer = 0;
     this.camera = { x: 0, y: 0 };
     this.checkpoint = { x: level.spawn.x, y: level.spawn.y, active: false };
@@ -65,7 +68,7 @@ export class World {
     this.beeTimer = 3.5 + this.rng() * 4;
     this.combo = 0;
     this.comboTimer = 0;
-    this.lives = PLAYER_LIVES;
+    this.lives = this.startLives;
     this.score = 0;
     this.hp = PLAYER_MAX_HP;
     this.deaths = 0;
@@ -650,6 +653,7 @@ export class World {
       hp: this.hp,
       deaths: this.deaths,
       lives: this.lives,
+      startLives: this.startLives,
       carrots: this.carrots,
       carrotsTotal: this.carrotsTotal,
       jumpPower: this.jumpPower,

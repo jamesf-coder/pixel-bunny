@@ -52,10 +52,13 @@ Jump power: every level starts with one charge, each stomped snail banks another
 (three max, shown as pips under the carrot counter) and checkpoints top you back
 up.
 
-Hearts and lives: three hearts per life, and **three lives per level** — the HUD
-shows `LIVES n` beside the hearts. Losing all hearts costs a life and puts you back
-at the last checkpoint with full hearts; losing the third life is **game over** — the
-run ends and Space returns you to the title screen.
+Hearts and lives: three hearts per life, and **three lives for the whole
+playthrough** — the HUD shows `LIVES n` beside the hearts and the count carries
+from level to level (clearing a level keeps whatever lives you have left, `R`
+restarts a level with the lives you still hold, and a fresh run from the title
+resets to three). Losing all hearts costs a life and puts you back at the last
+checkpoint with full hearts; losing the last life is **game over** — the run ends
+and Space returns you to the title screen.
 
 Snails spit: a snail facing you, in range (18 tiles) **and on screen**, and roughly
 level, lobs a blob of slime every ~3s. It travels on a slow parabola — solved so the

@@ -455,6 +455,30 @@ test('a death costs a life and refills hearts', () => {
   assert.equal(w.hp, 3, 'hearts restored at the checkpoint');
 });
 
+test('lives are a playthrough resource: a level starts with the lives left', () => {
+  // A fresh world keeps the usual three lives...
+  assert.equal(world('meadow').lives, 3);
+  // ...but the Game hands the run's remaining lives to each new level.
+  const w = new World(getLevel('meadow'), { lives: 1 });
+  assert.equal(w.lives, 1);
+  settle(w, 10);
+  w.player.invuln = 0;
+  w.damage(99, { cause: 'test' });
+  assert.equal(w.lives, 0);
+  assert.equal(w.status, 'gameover', 'the last life ends the run, even on level one');
+  // two lives left means two deaths before game over
+  const w2 = new World(getLevel('meadow'), { lives: 2 });
+  settle(w2, 10);
+  w2.player.invuln = 0;
+  w2.damage(99, { cause: 'test' });
+  for (let j = 0; j < 200 && w2.status === 'dead'; j++) w2.update(1 / 60);
+  assert.equal(w2.status, 'playing');
+  assert.equal(w2.lives, 1);
+  w2.player.invuln = 0;
+  w2.damage(99, { cause: 'test' });
+  assert.equal(w2.status, 'gameover');
+});
+
 test('three deaths ends the level', () => {
   const w = world('meadow');
   settle(w, 30);
