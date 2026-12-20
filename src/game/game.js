@@ -1,4 +1,4 @@
-import { VIEW, FIXED_DT, INTRO_TIME, INTRO_FADE } from '../core/constants.js';
+import { VIEW, FIXED_DT, INTRO_FADE } from '../core/constants.js';
 import { World } from '../core/world.js';
 import { LEVELS, getLevel, levelFromUrl } from '../core/levels.js';
 import { Renderer } from './render.js';
@@ -35,7 +35,7 @@ export class Game {
     this.touch = { left: false, right: false, jump: false };
     this.floaters = [];
     this.weather = null;
-    this.intro = null; // { t } while the level title card is up
+    this.intro = null; // { t, out } while the level title card is up / fading
     this.board = Leaderboard.load();
     this.boardSource = 'local'; // becomes 'global' when /api/leaderboard answers
     this.touchDevice = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -310,8 +310,9 @@ export class Game {
       const el = e.target;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
       if (this.nameEntry) return; // the name-entry panel is modal
-      if (this.intro) this.intro = null; // any key dismisses the level card
       const btn = KEYMAP[e.code];
+      // The level card waits for the player: only a jump press dismisses it.
+      if (this.intro && !this.intro.out && btn === 'jump') this.intro = { t: 0, out: true };
       if (btn) {
         e.preventDefault();
         this.initAudio();
@@ -350,7 +351,7 @@ export class Game {
         e.preventDefault();
         this.initAudio();
         this.resumeAudio();
-        if (this.intro) this.intro = null;
+        if (this.intro && !this.intro.out && btn === 'jump') this.intro = { t: 0, out: true };
         this.touch[btn] = true;
         if (this.world) this.world.press(btn);
         if (btn === 'jump') { this.advanceFromMenu(); }
@@ -410,7 +411,7 @@ export class Game {
     this.state = 'playing';
     this.paused = false;
     this.acc = 0;
-    this.intro = opts.intro ? { t: 0 } : null;
+    this.intro = opts.intro ? { t: 0, out: false } : null;
     return this.world;
   }
 
@@ -459,7 +460,7 @@ export class Game {
   }
 
   togglePause() {
-    if (this.state !== 'playing') return;
+    if (this.state !== 'playing' || this.intro) return; // nothing to pause behind the level card
     this.paused = !this.paused;
   }
 
@@ -481,10 +482,11 @@ export class Game {
     if (this.state === 'victory' || this.state === 'title') return;
     if (!this.world) return;
     if (this.intro) {
-      // hold the world still while the level card is up
+      // Hold the world still while the card is up, and while it fades out after
+      // the player presses jump.
       this.intro.t += dt;
-      if (this.intro.t >= INTRO_TIME) this.intro = null;
-      else return;
+      if (!this.intro.out || this.intro.t < INTRO_FADE) return;
+      this.intro = null;
     }
     if (this.world.status === 'cleared') {
       this.world.update(dt);
@@ -634,8 +636,7 @@ export class Game {
       });
     }
     if (this.intro) {
-      const hold = INTRO_TIME - INTRO_FADE;
-      const alpha = this.intro.t <= hold ? 1 : Math.max(0, (INTRO_TIME - this.intro.t) / INTRO_FADE);
+      const alpha = this.intro.out ? Math.max(0, 1 - this.intro.t / INTRO_FADE) : 1;
       this.renderer.overlay('intro', {
         name: this.world.level.name,
         subtitle: this.world.level.subtitle,

@@ -197,9 +197,11 @@ refuses an entity that would land on a tile, and `npm run levels` additionally
 warns about entities that would fall straight into a pit.
 
 Every level opens with a title card: `LEVEL n / 20`, the level's name and its
-one-line description centred over the level for two seconds, fading out over the
-last 0.6s while the world is held still. Any key or tap skips it. It shows on
-first entry, on the next level and on a URL shortcut — not on a mid-level restart (R).
+one-line description centred over the level. There is no timer — the card waits
+until the player presses jump (Space / up / W / Z, or the ▲ touch pad), then fades
+out over 0.6s and the level starts. The world is held still until the fade is over
+and other keys (pause, mute…) are ignored while it is up. It shows on first entry,
+on the next level and on a URL shortcut — not on a mid-level restart (R).
 
 ### Jumping straight to a level (playtesting)
 

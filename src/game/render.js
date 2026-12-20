@@ -772,7 +772,7 @@ export class Renderer {
       ctx.fillStyle = 'rgba(255, 209, 102, 0.55)';
       ctx.fillRect(110, 127, VIEW.w - 220, 1);
       this.centerText(data.subtitle || '', 140, { color: '#ded6e8' });
-      this.centerText('PRESS JUMP TO SKIP', 212, { color: '#8b7fa3' });
+      this.centerText('PRESS JUMP TO START', 212, { color: '#8b7fa3' });
       ctx.restore();
       return;
     }

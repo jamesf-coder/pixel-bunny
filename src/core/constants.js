@@ -31,9 +31,10 @@ export const SLIME_SPEED = 160;     // nominal horizontal speed: half the old pa
 export const SLIME_GRAVITY = 220;   // gentle, so the slow lob still arcs
 export const SLIME_LIFE = 3.4;      // seconds before it fizzles
 export const SPLAT_LIFE = 0.38;     // how long a landed splat stays on screen
-// Level intro card: name + subtitle across the screen when a level starts.
-export const INTRO_TIME = 2.0;      // seconds the card is up, fade-out included
-export const INTRO_FADE = 0.6;      // last part of that which is the fade
+// Level intro card: name + subtitle across the screen when a level starts. It
+// stays up until the player presses jump; INTRO_FADE is how long that takes to
+// fade away.
+export const INTRO_FADE = 0.6;
 export const SLIME_COOLDOWN = 3.0;  // seconds between a snail's shots
 export const SLIME_RANGE = 18;      // tiles it will shoot across
 export const PLAYER_LIVES = 3;     // deaths before the level is failed
