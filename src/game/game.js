@@ -1,4 +1,4 @@
-import { VIEW, FIXED_DT } from '../core/constants.js';
+import { VIEW, FIXED_DT, INTRO_TIME, INTRO_FADE } from '../core/constants.js';
 import { World } from '../core/world.js';
 import { LEVELS, getLevel, levelFromUrl } from '../core/levels.js';
 import { Renderer } from './render.js';
@@ -35,6 +35,7 @@ export class Game {
     this.touch = { left: false, right: false, jump: false };
     this.floaters = [];
     this.weather = null;
+    this.intro = null; // { t } while the level title card is up
     this.board = Leaderboard.load();
     this.boardSource = 'local'; // becomes 'global' when /api/leaderboard answers
     this.touchDevice = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -309,6 +310,7 @@ export class Game {
       const el = e.target;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
       if (this.nameEntry) return; // the name-entry panel is modal
+      if (this.intro) this.intro = null; // any key dismisses the level card
       const btn = KEYMAP[e.code];
       if (btn) {
         e.preventDefault();
@@ -348,6 +350,7 @@ export class Game {
         e.preventDefault();
         this.initAudio();
         this.resumeAudio();
+        if (this.intro) this.intro = null;
         this.touch[btn] = true;
         if (this.world) this.world.press(btn);
         if (btn === 'jump') { this.advanceFromMenu(); }
@@ -381,7 +384,7 @@ export class Game {
   // ----------------------------------------------------------------- levels --
   startRun() {
     this.totals = { score: 0, carrots: 0, carrotsTotal: 0, deaths: 0, time: 0 };
-    this.loadLevel(0);
+    this.loadLevel(0, { intro: true });
     this.sfx('start');
   }
 
@@ -390,12 +393,12 @@ export class Game {
   skipToLevel(n) {
     const idx = Math.max(0, Math.min(this.levels.length - 1, n - 1));
     this.totals = { score: 0, carrots: 0, carrotsTotal: 0, deaths: 0, time: 0 };
-    this.loadLevel(idx);
+    this.loadLevel(idx, { intro: true });
     this.sfx('start');
     return idx;
   }
 
-  loadLevel(index) {
+  loadLevel(index, opts = {}) {
     this.levelIndex = index;
     const level = this.levels[index];
     if (!level) throw new Error(`no level at index ${index}`);
@@ -407,6 +410,7 @@ export class Game {
     this.state = 'playing';
     this.paused = false;
     this.acc = 0;
+    this.intro = opts.intro ? { t: 0 } : null;
     return this.world;
   }
 
@@ -447,7 +451,7 @@ export class Game {
 
   nextLevel() {
     if (this.levelIndex + 1 < this.levels.length) {
-      this.loadLevel(this.levelIndex + 1);
+      this.loadLevel(this.levelIndex + 1, { intro: true });
     } else {
       this.state = 'victory';
       if (this.totals.score > 0) this.openNameEntry(this.totals.score);
@@ -476,6 +480,12 @@ export class Game {
   advance(dt) {
     if (this.state === 'victory' || this.state === 'title') return;
     if (!this.world) return;
+    if (this.intro) {
+      // hold the world still while the level card is up
+      this.intro.t += dt;
+      if (this.intro.t >= INTRO_TIME) this.intro = null;
+      else return;
+    }
     if (this.world.status === 'cleared') {
       this.world.update(dt);
       this.updateFx(dt);
@@ -621,6 +631,17 @@ export class Game {
         carrots: this.totals.carrots,
         carrotsTotal: this.totals.carrotsTotal,
         deaths: this.totals.deaths,
+      });
+    }
+    if (this.intro) {
+      const hold = INTRO_TIME - INTRO_FADE;
+      const alpha = this.intro.t <= hold ? 1 : Math.max(0, (INTRO_TIME - this.intro.t) / INTRO_FADE);
+      this.renderer.overlay('intro', {
+        name: this.world.level.name,
+        subtitle: this.world.level.subtitle,
+        level: this.levelIndex + 1,
+        total: this.levels.length,
+        alpha,
       });
     }
   }

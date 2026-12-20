@@ -760,6 +760,22 @@ export class Renderer {
 
   overlay(kind, data = {}) {
     const ctx = this.ctx;
+    if (kind === 'intro') {
+      // Level title card: slides over the freshly loaded level, then fades away.
+      const a = Math.max(0, Math.min(1, data.alpha === undefined ? 1 : data.alpha));
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(36, 27, 47, 0.76)';
+      ctx.fillRect(0, 0, VIEW.w, VIEW.h);
+      this.centerText(`LEVEL ${data.level} / ${data.total}`, 84, { color: '#ffd166' });
+      this.centerText(data.name, 102, { scale: 2, color: '#ffffff' });
+      ctx.fillStyle = 'rgba(255, 209, 102, 0.55)';
+      ctx.fillRect(110, 127, VIEW.w - 220, 1);
+      this.centerText(data.subtitle || '', 140, { color: '#ded6e8' });
+      this.centerText('PRESS JUMP TO SKIP', 212, { color: '#8b7fa3' });
+      ctx.restore();
+      return;
+    }
     if (kind === 'paused') {
       this.dim(0.5);
       this.centerText('PAUSED', 112, { scale: 2, color: '#ffffff' });

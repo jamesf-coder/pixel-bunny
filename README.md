@@ -196,6 +196,11 @@ the bot (and a player) can bank a charge for the super jump. `buildRows` also
 refuses an entity that would land on a tile, and `npm run levels` additionally
 warns about entities that would fall straight into a pit.
 
+Every level opens with a title card: `LEVEL n / 20`, the level's name and its
+one-line description centred over the level for two seconds, fading out over the
+last 0.6s while the world is held still. Any key or tap skips it. It shows on
+first entry, on the next level and on a URL shortcut — not on a mid-level restart (R).
+
 ### Jumping straight to a level (playtesting)
 
 Open `/internal/lvl5` (or add `?level=5` to any URL) to boot straight into level

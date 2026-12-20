@@ -88,6 +88,8 @@ export function installTestApi(game) {
     board: () => game.board.entries.map((e) => ({ ...e })),
     nameEntry: () => (game.nameEntry ? { open: true, score: game.nameEntry.score } : { open: false }),
     boardSource: () => game.boardSource,
+    intro: () => (game.intro ? { t: Number(game.intro.t.toFixed(3)) } : null),
+    skipToLevel: (n) => { game.skipToLevel(Number(n)); return snap(); },
     submitName: (value) => { if (game.nameInput) game.nameInput.value = value; game.submitName(); return snap(); },
     skipName: () => { game.hideNameEntry(); return snap(); },
 
