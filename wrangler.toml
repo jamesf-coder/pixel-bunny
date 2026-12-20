@@ -4,8 +4,9 @@
 # a copy of src/). `wrangler deploy` then uploads public/ as static assets and
 # bundles src/worker.js, which answers /api/leaderboard.
 #
-# The KV namespace is bound in the Cloudflare dashboard as LEADERBOARD
-# (Settings -> Bindings), so its namespace id never needs to live in this repo.
+# The leaderboard's KV namespace is declared here so every deploy keeps the
+# binding: a binding that only exists in the dashboard is dropped the next time
+# wrangler deploys this config. The id is a namespace identifier, not a secret.
 
 name = "pixel-bunny"
 main = "src/worker.js"
@@ -14,3 +15,7 @@ compatibility_date = "2026-01-01"
 [assets]
 directory = "./public"
 binding = "ASSETS"
+
+[[kv_namespaces]]
+binding = "LEADERBOARD"
+id = "d4d675eb57ae48ce9be5851b43520d9b"

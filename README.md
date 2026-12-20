@@ -30,11 +30,11 @@ script and `./public` uploaded as static assets (binding `ASSETS`). Requests for
 real files are served straight from the assets; everything else hits the Worker,
 which answers `/api/leaderboard` and falls through to `ASSETS` for the rest.
 
-The leaderboard needs one dashboard step, done once (the Worker must have its
-script deployed first — a static-assets-only Worker cannot take bindings): create
-a Workers KV namespace, then in the Worker's Settings → Bindings add a KV
-namespace binding named exactly `LEADERBOARD`. Bindings attach on deploy, so
-redeploy afterwards. No namespace id or token lives in the repo.
+The leaderboard's Workers KV namespace is declared in `wrangler.toml` as
+`[[kv_namespaces]]` → binding `LEADERBOARD` (the id in there is the namespace
+identifier, not a secret). It has to live in the config rather than only in the
+dashboard: a deploy from `wrangler.toml` replaces the Worker's bindings with what
+the config declares, so a dashboard-only binding is dropped on the next push.
 
 `npm run dev` does both in one go.
 
