@@ -112,6 +112,36 @@ canvas#game {
   color: var(--yellow, #ffd166);
 }
 
+/* Thumb joystick for left/right: push past the dead zone to run. */
+.stick {
+  position: relative;
+  width: clamp(86px, 22vmin, 116px);
+  height: clamp(86px, 22vmin, 116px);
+  border-radius: 50%;
+  border: 2px solid rgba(247, 240, 232, 0.35);
+  background: rgba(36, 27, 47, 0.42);
+  opacity: 0.72;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+  touch-action: none;
+}
+
+.stick.active { opacity: 1; border-color: var(--pink); }
+
+.stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44%;
+  height: 44%;
+  margin: -22% 0 0 -22%;
+  border-radius: 50%;
+  background: rgba(247, 240, 232, 0.88);
+  border: 2px solid rgba(36, 27, 47, 0.5);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  will-change: transform;
+}
+
 @media (hover: none) and (pointer: coarse) {
   #touch { display: flex; }
   #hint { display: none; }

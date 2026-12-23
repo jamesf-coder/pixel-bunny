@@ -43,7 +43,8 @@ Sound starts from the first key or tap; the audio context is also resumed on any
 gesture or when the tab becomes visible again, so it wakes up after iOS Safari
 suspends it.
 
-**M** mute. On touch devices on-screen buttons appear: the left pad moves, ▲ hops and
+**M** mute. On touch devices on-screen controls appear: a thumb joystick on the left
+(push past the dead zone to run left or right — it springs back when released), ▲ hops and
 ✦ spends a banked charge. In landscape the 16:9 stage fills the full height of the
 screen and the pads sit in the bottom corners (in the letterbox bars on a 2:1+
 phone), sized to the viewport so they stay clear of the play area.

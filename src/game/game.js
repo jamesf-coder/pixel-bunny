@@ -373,10 +373,74 @@ export class Game {
       el.addEventListener('pointercancel', up);
       el.addEventListener('pointerleave', up);
     };
-    bindTouch(document.getElementById('btn-left'), 'left');
-    bindTouch(document.getElementById('btn-right'), 'right');
     bindTouch(document.getElementById('btn-jump'), 'jump');
     bindTouch(document.getElementById('btn-super'), 'super');
+    this.bindStick(document.getElementById('stick'), document.getElementById('stickKnob'));
+  }
+
+  // Thumb joystick: push the knob left or right past the dead zone and the bunny
+  // runs that way; centred (or barely nudged) it stops. Pointer capture keeps it
+  // tracking when the thumb slides off the base.
+  bindStick(base, knob) {
+    if (!base || !knob) return;
+    let pointerId = null;
+    let dir = 0; // -1 left, 0 centre, +1 right
+
+    const setDir = (next) => {
+      if (next === dir) return;
+      dir = next;
+      this.touch.left = next === -1;
+      this.touch.right = next === 1;
+      if (this.world) {
+        if (next === -1) { this.world.press('left'); this.world.release('right'); }
+        else if (next === 1) { this.world.press('right'); this.world.release('left'); }
+        else { this.world.release('left'); this.world.release('right'); }
+      }
+    };
+
+    const update = (e) => {
+      const r = base.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const max = r.width * 0.28; // how far the knob can travel from centre
+      let dx = e.clientX - cx;
+      let dy = e.clientY - cy;
+      const len = Math.hypot(dx, dy) || 1;
+      const reach = Math.min(1, len / max);
+      dx = (dx / len) * reach * max;
+      dy = (dy / len) * reach * max;
+      knob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      // Dead zone: has to be pushed well past centre before it counts.
+      const dead = max * 0.4;
+      setDir(dx <= -dead ? -1 : dx >= dead ? 1 : 0);
+    };
+
+    const down = (e) => {
+      if (pointerId !== null) return;
+      pointerId = e.pointerId;
+      e.preventDefault();
+      this.initAudio();
+      this.resumeAudio();
+      base.classList.add('active');
+      try { base.setPointerCapture(pointerId); } catch { /* older browsers */ }
+      update(e);
+    };
+    const move = (e) => {
+      if (e.pointerId !== pointerId) return;
+      e.preventDefault();
+      update(e);
+    };
+    const up = (e) => {
+      if (e.pointerId !== pointerId) return;
+      pointerId = null;
+      base.classList.remove('active');
+      knob.style.transform = '';
+      setDir(0);
+    };
+    base.addEventListener('pointerdown', down);
+    base.addEventListener('pointermove', move);
+    base.addEventListener('pointerup', up);
+    base.addEventListener('pointercancel', up);
   }
 
   advanceFromMenu() {
