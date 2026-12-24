@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pixel Bunny — poster</title>
+<style>
+  @page { size: 210mm 297mm; margin: 0; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  * { box-sizing: border-box; }
+  img { display: block; image-rendering: pixelated; }
+
+  .page {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    overflow: hidden;
+    background: #fbf4e6;
+    font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+    color: #3a2f47;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------------------------------------------------------------- hero */
+  .hero {
+    position: absolute; left: 0; top: 0; width: 210mm; height: 152mm; overflow: hidden;
+    background: linear-gradient(to bottom,
+      #66b8e4 0 19mm, #74c1e8 19mm 38mm, #84cbeb 38mm 57mm,
+      #95d4ef 57mm 76mm, #a8dcf2 76mm 95mm, #bbe4f6 95mm 114mm,
+      #cfeafa 114mm 133mm, #e3f4fc 133mm 152mm);
+  }
+  .hero .item { position: absolute; }
+
+  .cloud-a { left: 6mm;   top: 12mm;  width: 44mm; opacity: .95; }
+  .cloud-b { left: 156mm; top: 6mm;   width: 42mm; }
+  .cloud-c { left: 118mm; top: 40mm;  width: 30mm; opacity: .9; }
+  .cloud-d { left: -4mm;  top: 56mm;  width: 28mm; opacity: .85; }
+  .cloud-e { left: 178mm; top: 70mm;  width: 30mm; opacity: .9; }
+
+  .hill-a { left: 48mm;  bottom: 12mm; width: 104mm; }
+  .hill-b { left: -16mm; bottom: 12mm; width: 78mm; }
+  .hill-c { left: 148mm; bottom: 12mm; width: 78mm; }
+
+  .eyebrow { left: 50%; transform: translateX(-50%); top: 9mm; width: 80mm; }
+  .logo    { left: 50%; transform: translateX(-50%); top: 17mm; width: 112mm; }
+  .tagline { left: 50%; transform: translateX(-50%); top: 86mm; width: 70mm; }
+
+  .tree     { left: 2mm;   bottom: 13mm; height: 38mm; }
+  .mushroom { left: 21mm;  bottom: 13mm; height: 12mm; }
+  .bunny    { left: 46mm;  bottom: 12.5mm; height: 27mm; }
+  .carrot   { left: 80mm;  bottom: 12.5mm; height: 9mm; }
+  .snail    { left: 92mm;  bottom: 12.5mm; height: 20mm; }
+  .hedgehog { left: 116mm; bottom: 12.5mm; height: 15mm; }
+  .charlotte{ left: 140mm; bottom: 12.5mm; height: 31mm; }
+  .bee      { left: 164mm; top: 100mm; width: 15mm; }
+  .lantern  { left: 183mm; bottom: 13mm; height: 21mm; }
+
+  .ground {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 14mm;
+    background-image: url(assets/grass.png);
+    background-size: 14mm 14mm;
+    background-repeat: repeat-x;
+    background-position: center bottom;
+  }
+  /* a thin ink line under the hero seats it on the page */
+  .hero-rule { position: absolute; left: 0; right: 0; top: 152mm; height: 1.6mm; background: #241b2f; }
+
+  /* -------------------------------------------------------------- middle */
+  .band {
+    position: absolute; left: 10mm; top: 160mm; width: 132mm; height: 34mm;
+    background: #241b2f; border-radius: 2.2mm;
+    box-shadow: 0 0 0 1.2mm #241b2f, 2.6mm 2.6mm 0 0 #ffb6c9;
+  }
+  .playat { position: absolute; left: 50%; transform: translateX(-50%); top: 4mm; width: 36mm; }
+  .url    { position: absolute; left: 50%; transform: translateX(-50%); top: 11.5mm; width: 118mm; }
+
+  .chips { position: absolute; left: 12mm; top: 201mm; display: flex; align-items: center; gap: 7mm; }
+  .chip  { display: flex; align-items: center; gap: 2.4mm; }
+  .chip img.ic { height: 7.4mm; width: auto; }
+  .chip img.tx { height: 6.6mm; width: auto; }
+
+  .blurb {
+    position: absolute; left: 12mm; top: 212mm; width: 128mm;
+    font-size: 10.4pt; line-height: 1.5; color: #3a2f47;
+  }
+  .blurb b { color: #241b2f; }
+
+  .qr-card {
+    position: absolute; left: 149mm; top: 160mm; width: 51mm; height: 51mm;
+    background: #ffffff; border: 1.5mm solid #241b2f; border-radius: 2.4mm;
+    box-shadow: 2.6mm 2.6mm 0 0 #b6ecab;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .qr-card img { width: 42mm; height: 42mm; }
+  .scan { position: absolute; left: 149mm; top: 214mm; width: 51mm; }
+
+  /* ---------------------------------------------------------- screenshots */
+  .shots { position: absolute; left: 18mm; top: 233mm; display: flex; gap: 3.5mm; }
+  .shot { width: 56mm; }
+  .shot .frame {
+    width: 56mm; height: 31.5mm; border: 1.4mm solid #241b2f; border-radius: 1.6mm;
+    background: #241b2f;
+    box-shadow: 2.2mm 2.2mm 0 0 #ffd166;
+    overflow: hidden;
+  }
+  .shot .frame img { width: 100%; height: 100%; object-fit: cover; }
+  .shot .cap {
+    margin-top: 5.6mm; text-align: center; font-size: 8pt; letter-spacing: .04em;
+    text-transform: uppercase; color: #6a5d78; font-weight: bold;
+  }
+
+  /* --------------------------------------------------------------- footer */
+  .footer {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 22mm;
+    background: #241b2f;
+  }
+  .footer img { position: absolute; left: 50%; transform: translateX(-50%); top: 6.2mm; width: 128mm; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="hero">
+    <img class="item cloud-a" src="assets/cloud.png" alt="">
+    <img class="item cloud-b" src="assets/cloud.png" alt="">
+    <img class="item cloud-c" src="assets/cloud.png" alt="">
+    <img class="item cloud-d" src="assets/cloud.png" alt="">
+    <img class="item cloud-e" src="assets/cloud.png" alt="">
+    <img class="item hill-b" src="assets/hill.png" alt="">
+    <img class="item hill-c" src="assets/hill.png" alt="">
+    <img class="item hill-a" src="assets/hill.png" alt="">
+
+    <img class="item eyebrow" src="assets/txt-eyebrow.png" alt="Free to play — no download">
+    <img class="item logo" src="assets/txt-logo.png" alt="Pixel Bunny">
+    <img class="item tagline" src="assets/txt-tagline.png" alt="A tiny pixel adventure">
+
+    <img class="item tree" src="assets/tree.png" alt="">
+    <img class="item mushroom" src="assets/mushroom.png" alt="">
+    <img class="item bunny" src="assets/bunny-run2.png" alt="">
+    <img class="item carrot" src="assets/carrot.png" alt="">
+    <img class="item snail" src="assets/snail.png" alt="">
+    <img class="item hedgehog" src="assets/hedgehog.png" alt="">
+    <img class="item charlotte" src="assets/charlotte.png" alt="">
+    <img class="item bee" src="assets/bee.png" alt="">
+    <img class="item lantern" src="assets/lantern.png" alt="">
+    <div class="ground"></div>
+  </div>
+  <div class="hero-rule"></div>
+
+  <div class="band">
+    <img class="playat" src="assets/txt-playat.png" alt="Play free at">
+    <img class="url" src="assets/txt-url.png" alt="pixel-bunny.fun">
+  </div>
+
+  <div class="qr-card"><img src="assets/qr.png" alt="QR code for pixel-bunny.fun"></div>
+  <img class="scan" src="assets/txt-scan.png" alt="Scan to play">
+
+  <div class="chips">
+    <div class="chip"><img class="ic" src="assets/carrot.png" alt=""><img class="tx" src="assets/txt-chip1.png" alt="20 levels"></div>
+    <div class="chip"><img class="ic" src="assets/blossom.png" alt=""><img class="tx" src="assets/txt-chip2.png" alt="20 themes"></div>
+    <div class="chip"><img class="ic" src="assets/heart.png" alt=""><img class="tx" src="assets/txt-chip3.png" alt="3 lives"></div>
+  </div>
+
+  <p class="blurb">A cute little platformer for desktop, tablet and phone. <b>No download, no sign-up</b> — just open the link and hop through twenty hand-crafted levels. Can you beat the high score?</p>
+
+  <div class="shots">
+    <div class="shot">
+      <div class="frame"><img src="assets/shot-snail-pond.png" alt="Snail Pond"></div>
+      <div class="cap">Snail Pond</div>
+    </div>
+    <div class="shot">
+      <div class="frame"><img src="assets/shot-honey-hills.png" alt="Honey Hills"></div>
+      <div class="cap">Honey Hills</div>
+    </div>
+    <div class="shot">
+      <div class="frame"><img src="assets/shot-lantern-lagoon.png" alt="Lantern Lagoon"></div>
+      <div class="cap">Lantern Lagoon</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <img src="assets/txt-foot.png" alt="pixel-bunny.fun — play free in your browser">
+  </div>
+</div>
+</body>
+</html>

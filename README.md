@@ -1,5 +1,13 @@
 # Pixel Bunny 🐰
 
+<p align="center">
+  <a href="print/pixel-bunny-poster.pdf" title="Printable A4 poster (PDF)">
+    <img src="docs/screenshots/poster.png" alt="Pixel Bunny poster — play free at pixel-bunny.fun" width="480">
+  </a>
+</p>
+
+<p align="center"><sub>The printable A4 poster — <a href="print/pixel-bunny-poster.pdf">click for the PDF</a></sub></p>
+
 ### [▶ Play it at pixel-bunny.fun](https://pixel-bunny.fun)
 
 A cute 2D pixel-art side-scroller starring a white rabbit. **Twenty hand-crafted,
@@ -145,7 +153,8 @@ src/game/               canvas renderer, bitmap font, shell, audio, weather
 src/test/api.js         window.BunnyTest
 tests/                  node:test suites, headless (engine, leaderboard, worker/api, shortcuts)
 public/                 what gets served (index.html, styles.css; build output is gitignored)
-docs/                   README images: art.png (sprite sheet), screenshots/
+docs/                   README images: art.png (sprite sheet), screenshots/ (incl. the poster)
+print/                  the printable A4 poster: PDF + PNG, with its HTML source in source/
 ```
 
 ## The art pipeline
