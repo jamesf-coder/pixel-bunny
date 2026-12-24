@@ -1,15 +1,37 @@
 # Pixel Bunny 🐰
 
-A cute 2D pixel-art side-scroller starring a white rabbit. **Twenty levels** of
-rising difficulty, bumble bees that cross the sky, springs, moving platforms,
-checkpoints and a deterministic test API that lets you drive the game from a
-script. Stomping any creature banks jump power; a separate button spends it on a
-spring-strength super jump.
+### [▶ Play it at pixel-bunny.fun](https://pixel-bunny.fun)
 
-![the sprite set](docs/art.png)
+A cute 2D pixel-art side-scroller starring a white rabbit. **Twenty hand-crafted,
+themed levels** of rising difficulty, bumble bees that cross the sky, springs,
+moving platforms, checkpoints, a global arcade-style leaderboard and a
+deterministic test API that lets you drive the game from a script. Stomping any
+creature banks jump power; a separate button spends it on a spring-strength super
+jump. Works on desktop and phones — no install, no sign-in.
 
-*(`docs/art.png` is a snapshot of `build/debug/contact.png`, which every `npm run build`
-regenerates; refresh the copy when the art changes.)*
+![Pixel Bunny title screen with the global TOP SCORES panel](docs/screenshots/title.png)
+
+<table>
+<tr>
+<td><img src="docs/screenshots/snail-pond.png" alt="Snail Pond — lily pads over water" width="420"></td>
+<td><img src="docs/screenshots/lantern-lagoon.png" alt="Lantern Lagoon — night, moon and lantern posts" width="420"></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/cloudtop-climb.png" alt="Cloudtop Climb — platforms above a sea of cloud" width="420"></td>
+<td><img src="docs/screenshots/honey-hills.png" alt="Honey Hills — beehives and pollen" width="420"></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/level-intro.png" alt="Level card: LEVEL 5 / 20, Butterfly Farm" width="420"></td>
+<td><img src="docs/screenshots/crystal-cavern.png" alt="Crystal Cavern — cave, crystals and spikes" width="420"></td>
+</tr>
+</table>
+
+<img src="docs/screenshots/mobile.png" alt="Phone landscape: thumb joystick on the left, super-jump and jump buttons on the right" width="640">
+
+*Screenshots come straight off the game canvas (the phone layout is a real 844×390
+touch-emulated capture). They live in `docs/screenshots/`. The sprite contact sheet
+is `docs/art.png`, a snapshot of `build/debug/contact.png`, which every
+`npm run build` regenerates.*
 
 ## Quick start
 
@@ -38,16 +60,25 @@ the config declares, so a dashboard-only binding is dropped on the next push.
 
 `npm run dev` does both in one go.
 
-Controls: **←/→ or A/D** move, **Space/W/↑/Z** hop, **P** pause, **R** restart,
+## Controls
+
+- **←/→ or A/D** — run (desktop)
+- **Space / W / ↑ / Z** — hop (hold for a higher jump)
+- **X or Shift** — super jump (spends a banked charge)
+- **P** — pause · **R** — restart level · **M** — mute
+
 Sound starts from the first key or tap; the audio context is also resumed on any
 gesture or when the tab becomes visible again, so it wakes up after iOS Safari
 suspends it.
 
-**M** mute. On touch devices on-screen controls appear: a thumb joystick on the left
-(push past the dead zone to run left or right — it springs back when released), ▲ hops and
-✦ spends a banked charge. In landscape the 16:9 stage fills the full height of the
-screen and the pads sit in the bottom corners (in the letterbox bars on a 2:1+
-phone), sized to the viewport so they stay clear of the play area.
+On touch devices on-screen controls appear: a **thumb joystick** on the left (push
+past the dead zone to run left or right — it follows your thumb, clamps at the rim
+and springs back when released), a big **▲** jump button and a **✦** super-jump
+button. In landscape the 16:9 stage fills the full height of the screen and the
+controls sit in the bottom corners (in the letterbox bars on a 2:1+ phone), sized
+to the viewport so they stay clear of the play area.
+
+## Gameplay
 
 Jump power: every level starts with one charge, each stomped creature banks another
 (three max, shown as pips under the carrot counter) and checkpoints top you back
@@ -82,33 +113,39 @@ Bees: a bumble bee turns up every so often, crosses the whole level at a random
 height and pays **200 points** if you can hit it — usually with a super jump. The
 schedule is seeded per level, so it is the same every run.
 
-Checkpoints now refill hearts as well as moving your respawn point.
+Checkpoints refill hearts as well as moving your respawn point.
 
 ## Layout
 
 ```
-assets/svg/           the art source: one SVG per animation strip
-tools/build.mjs       art pipeline + static copy of src -> public/src
-tools/serve.mjs       zero-dependency static server
-tools/playtest.mjs    lookahead bot that plays every level
-tools/preview.mjs     prints each level as ASCII with a column ruler
-tools/debug-bot.mjs   traces the bot frame by frame around every damage event
-tools/check-sprites.mjs  asserts transparency + palette purity of every PNG
-tools/histogram.mjs   colour census of one sprite
-tools/zoom.mjs        upscaled contact sheet of named sprites on mid-grey
+assets/svg/             the art source: one SVG per animation strip and prop
+tools/build.mjs         art pipeline + static copy of src -> public/src
+tools/serve.mjs         zero-dependency static server (+ dev /api and /internal/lvlN)
+tools/playtest.mjs      lookahead bot that plays every level end to end
+tools/check-handmade.mjs  bot-checks levels 4-20 with counts and pit warnings (npm run levels)
+tools/level-slice.mjs   nearby spec elements for a tile range (debugging)
+tools/show-level.mjs    ASCII slice of a level with a column ruler
+tools/probe-handmade.mjs  where does the bot stall on a handmade level, and why
+tools/preview.mjs       prints each level as ASCII with a column ruler
+tools/debug-bot.mjs     traces the bot frame by frame around every damage event
+tools/check-sprites.mjs asserts transparency + palette purity of every PNG
+tools/histogram.mjs     colour census of one sprite
+tools/zoom.mjs          upscaled contact sheet of named sprites on mid-grey
 tools/ascii-sprite.mjs  prints a built sprite as palette letters, pixel by pixel
 tools/mk-hedgehog.mjs   rasterises the hand-plotted hedgehog into pixel-exact SVG
 tools/diff-shots.mjs    pixel diff of two canvas screenshots (render-regression proof)
 tools/mk-charlotte.mjs  rasterises Charlotte into pixel-exact SVG
-tools/gen-levels.mjs    generates levels 4-20 (generate-and-test: only ships a
-                        layout the bot can finish)
-src/core/             engine: physics, entities, levels, world (no DOM at all)
-src/game/             canvas renderer, bitmap font, shell, audio
-src/test/api.js       window.BunnyTest
-tests/engine.test.mjs node:test suite (42 tests, headless)
-public/               what gets served
-src/core/levels.generated.js  levels 4-20, written by tools/gen-levels.mjs
-levels 1-3 are hand-authored in src/core/levels.js
+src/worker.js           Worker entry: /api/leaderboard, /internal/lvlN, else ASSETS
+src/api/leaderboard.js  leaderboard handler (GET/POST, KV, validation, rate limit)
+src/core/               engine: physics, entities, levels, world (no DOM at all)
+  levels.js             levels 1-3 + ASCII parser + levelFromUrl()
+  levels.handmade.js    levels 4-20, written with the cursor builder
+  leaderboard.js        ranking, name cleaning, profanity filter, local fallback
+src/game/               canvas renderer, bitmap font, shell, audio, weather
+src/test/api.js         window.BunnyTest
+tests/                  node:test suites, headless (engine, leaderboard, worker/api, shortcuts)
+public/                 what gets served (index.html, styles.css; build output is gitignored)
+docs/                   README images: art.png (sprite sheet), screenshots/
 ```
 
 ## The art pipeline
@@ -169,6 +206,13 @@ Twenty hand-crafted levels, each with its own theme:
 | 18 | Moonlit Pier | moon | lantern posts across the bay |
 | 19 | Rainbow Ridge | rainbow | every trick so far, mixed |
 | 20 | Starfall Summit | starfall | the finale: everything, under falling stars |
+
+![All 17 new themes, in level order (pond … starfall), row by row](docs/screenshots/themes.png)
+
+*Levels 4-20 in order, row by row: Snail Pond, Butterfly Farm, Mushroom Hollow / Crystal
+Cavern, Cloudtop Climb, Pumpkin Patch / Frosty Ridge, Bamboo Grove, Lantern Lagoon /
+Honey Hills, Enchanted Orchard, Rusty Ruins / Dune Drift, Firefly Marsh, Moonlit Pier /
+Rainbow Ridge, Starfall Summit.*
 
 Levels 1-3 are declarative specs in `src/core/levels.js` (exact tile coordinates,
 no counting spaces). Levels 4-20 live in `src/core/levels.handmade.js` and are
@@ -236,7 +280,7 @@ the decorative props stamped on the ground, and an ambient particle kind
 shooting stars). Optional flags add a cave backdrop, stars, a moon, water in
 pits, a rainbow or a cloud sea.
 
-New art in this pass: `tile-sand`, `tile-snow` and the props `prop-reed`,
+Theme art: `tile-sand`, `tile-snow` and the props `prop-reed`,
 `prop-lilypad`, `prop-blossom`, `prop-mushroom`, `prop-crystal`, `prop-bamboo`,
 `prop-lantern`, `prop-hive`, `prop-tree`, `prop-column`, `prop-cactus`,
 `prop-pumpkin`, `prop-snowpine`, `prop-post`. Every sprite goes through the same
@@ -327,10 +371,12 @@ game only advances when you call `step()`.
 ## Tests
 
 ```bash
-npm test                    # 42 headless tests: physics, hazards, checkpoints,
-                            # jump power, power-jump kills, determinism, level linting
-npm run playtest            # bot plays all three levels end to end
-node tools/check-sprites.mjs
+npm test                    # 73 headless tests: physics, hazards, checkpoints, jump
+                            # power, power-jump kills, determinism, level design rules,
+                            # leaderboard ranking/filtering, the Worker API, shortcuts
+npm run playtest            # lookahead bot plays all twenty levels end to end
+npm run levels              # bot-checks the 17 handmade levels with entity counts
+node tools/check-sprites.mjs  # transparency + palette purity of every PNG
 ```
 
 The playtest bot isn't scripted key-by-key — it uses `World.clone()` (a deep
