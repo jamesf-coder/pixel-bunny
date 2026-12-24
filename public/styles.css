@@ -69,8 +69,9 @@ canvas#game {
 #touch {
   /* Buttons scale with the smaller viewport edge so landscape phones get
      compact pads while tablets and desktop-sized touch screens get big ones. */
-  --btn: clamp(40px, 9vmin, 56px);
-  --jump: clamp(50px, 11vmin, 72px);
+  --btn: clamp(56px, 16vmin, 88px);
+  --jump: clamp(72px, 21vmin, 112px);
+  --super: clamp(62px, 18vmin, 94px);
   position: fixed;
   inset: 0;
   display: none;
@@ -84,7 +85,7 @@ canvas#game {
 #touch .pad { display: flex; gap: 6px; align-items: flex-end; pointer-events: auto; }
 /* Jump and super-stack vertically so the right pad is only one button wide and
    fits in the letterbox bar of a 2:1+ phone. */
-#touch .pad:last-child { flex-direction: column; align-items: center; gap: 8px; }
+#touch .pad:last-child { flex-direction: column; align-items: center; gap: 10px; }
 
 .tbtn {
   width: var(--btn);
@@ -103,11 +104,17 @@ canvas#game {
 }
 
 .tbtn.active { background: rgba(255, 182, 201, 0.35); border-color: var(--pink); opacity: 1; }
-.tbtn.jump { width: var(--jump); height: var(--jump); border-radius: 50%; font-size: 22px; }
-.tbtn.super {
-  width: var(--btn);
-  height: var(--btn);
+.tbtn.jump {
+  width: var(--jump);
+  height: var(--jump);
   border-radius: 50%;
+  font-size: calc(var(--jump) * 0.32);
+}
+.tbtn.super {
+  width: var(--super);
+  height: var(--super);
+  border-radius: 50%;
+  font-size: calc(var(--super) * 0.38);
   border-color: rgba(255, 209, 102, 0.55);
   color: var(--yellow, #ffd166);
 }
